@@ -256,7 +256,7 @@ A topic is named `<publisher>.<event in past tense>`, and its payload is JSON. D
 | 4 | Data warehouse in the compose (`dw-db`) + ETL from every database, from the replicas only | Gabriel (each owner wrote his extractor) | `etl-service`, `deploy/docker-compose.yml` | `curl -X POST localhost:3040/etl/run`, then Grafana → **Analytics** |
 | 5 | Replication + failover, 3 nodes per database (2 replicas) | Vladlen (template), Alexandru, Gabriel, Mihai (Mongo) | [`deploy/postgres/README.md`](./deploy/postgres/README.md), `pg-router` | `docker stop deploy-resource-db-1-1`: Resource answers again within ~10 s and `curl localhost:8008/status` shows the new primary. The same on a Mongo PRIMARY |
 | 6 | Cache (Valkey) for GET responses and authentication data | Mihai, Gabriel (invalidation at logout) | gateway | `X-Cache: MISS` then `HIT`; a `PUT` invalidates; a token is refused after logout |
-| 7 | Consistent hashing + sharding of the cache | Mihai | gateway, `docs/lab5-consistent-hashing.md` | `GET /admin/cache/ring`; stop `cache-2`: no errors, only its keys miss |
+| 7 | Consistent hashing + sharding of the cache | Mihai | gateway, [`docs/lab5/consistent-hashing.md`](./docs/lab5/consistent-hashing.md) | `GET /admin/cache/ring`; stop `cache-2`: no errors, only its keys miss |
 | 8–9 | Long-running sagas with a coordinator in the Message Broker | Alexandru (coordinator), Gabriel (craft), Vladlen (base-upgrade) | `message-broker`, Crafting, Player, Resource, Base | A craft that succeeds; a craft compensated with Player stopped; the broker restarted in the middle of a saga. A base upgrade without enough resources ends `CANCELLED`, nothing spent |
 | 10 | Postman collection, diagrams, DockerHub, new endpoints and DTOs in the READMEs | Gabriel (Postman), Vladlen (README, diagram), everyone (images `5.0.0`) | `postman/`, section 7, section 5 | The Lab 5 collection passes in the Runner; every image has `5.0.0` and `latest` |
 
@@ -355,6 +355,29 @@ Every REST call goes through the gateway: clients use `http://localhost:8080/<se
 
 **Gateway errors:** `MISSING_TOKEN`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_INTERNAL_KEY` (401); `FORBIDDEN` (403); `SERVICE_NOT_FOUND` (404); `PLAYER_NOT_IN_SESSION` (409); `INVALID_BODY`, `INVALID_ROLE` (400); `TOO_MANY_REQUESTS` (429); `BAD_GATEWAY` (502); `GATEWAY_TIMEOUT` (504).
 
+#### Lab 5 updates
+- **Cache (Grades 6–7):** 3 Valkey nodes (`cache-1..3`) behind a consistent-hashing ring in the gateway (160 virtual nodes per node, MD5 on a 64-bit ring; `docs/lab5/consistent-hashing.md`). A node that fails 3 times leaves the ring for 10 s, so only its share of the keys misses. With every node down every `GET` is `BYPASS`.
+- **`X-Cache: HIT | MISS | BYPASS`** on every proxied `GET` (`Age` on a hit). `Cache-Control: no-cache` from the client gives `BYPASS`.
+- **Cached:** World map reads (60 s); zombie types, resource types, recipes, courses, the item catalog (300 s); `GET /player/players/{id}` and `/exam/players/{id}/progress` (30 s, one entry per caller).
+- **Invalidation:** every successful `POST/PUT/PATCH/DELETE` on `/{prefix}/...` runs `INCR ver:{prefix}-service`, so the old entries of that service are never read again.
+- **Auth data:** `auth:tok:{sha256}` (a validated token skips the signature check), `auth:user:{userId}` (the account still exists, else **401** `USER_NOT_FOUND`), `auth:revoked:{jti}` (after logout the token gets **401** `TOKEN_REVOKED`).
+- **Internal routes:** the saga routes `POST /resource/resources/consume/{actionId}/revert` and `POST /base/bases/{id}/upgrades/{upgradeId}/apply` answer **404** to users; `POST /player/players/{id}/inventory/grants/{grantId}/revert` too, through `BLOCKED_ROUTES` in `deploy/.env` (set in `.env.example`).
+
+| Method | Path | Role | Success response |
+|---|---|---|---|
+| POST | `/auth/logout` | Bearer | `204`, the token's `jti` is revoked until it expires |
+| GET | `/admin/cache/ring` | admin | `200 CacheRing` |
+| GET | `/admin/cache/locate?key=...` or `?path=/world/rooms` | admin | `200 { "key", "hash", "node" }` |
+
+```json
+CacheRing {
+  "enabled": true, "state": "ok", "vnodesPerNode": 160, "nodesInRing": 3,
+  "nodes": [ { "node": "cache-1:6379", "inRing": true, "reachable": true, "keys": 42, "ringShare": 0.33, "failures": 0, "retryInS": null } ]
+}
+```
+
+New variables: `CACHE_ENABLED` (`true`), `CACHE_NODES` (`cache-1:6379,cache-2:6379,cache-3:6379`), `CACHE_VNODES` (`160`), `CACHE_DEFAULT_TTL_S` (`60`), `CACHE_TIMEOUT_MS` (`50`), `CACHE_FAIL_THRESHOLD` (`3`), `CACHE_RETRY_S` (`10`). Details: the gateway README, section "Cache".
+
 ### 5.2 Game Service (owner: Alexandru Bujor) — port 3001
  
 | Method | Path | Request body | Success response |
@@ -435,6 +458,11 @@ Every REST call goes through the gateway: clients use `http://localhost:8080/<se
 | Player | `PATCH /players/{playerId}/xp { delta }` | 2xx |
 | Exam | `POST /exams { playerId, sessionId, zombieId }` | `201 { "examId", ... }` |
  
+#### Lab 5 updates
+- **Database:** `game-db` is a pg-router in front of `game-db-1` (primary at the first start), `game-db-2` and `game-db-3` (standbys), `deploy/postgres/README.md`. `DATABASE_URL` is unchanged (`game-db:5432`, the write port that follows the primary); the ETL reads the standbys on `game-db:5433`.
+- **Failover:** after the router promotes a standby it closes the old connections; the pool drops them and dials again (idle connections live at most 30 s, any connection at most 2 min). `docker stop game-db-1` → Game answers again in under 15 s.
+- **No new endpoints or DTOs.** The image is `5.0.0`.
+
 ### 5.3 Exam Service (owner: Alexandru Bujor) — port 3002
  
 | Method | Path | Request body | Success response |
@@ -508,6 +536,11 @@ Every REST call goes through the gateway: clients use `http://localhost:8080/<se
 - **Several instances:** starting, submitting, abandoning and expiring an exam take a PostgreSQL advisory lock per player or exam. An exam is graded once and attempt numbers stay unique.
 - **New endpoints:** `GET /status`. With `DEMO_MODE=true`: `POST /debug/fail?enabled=true|false`.
 - **Circuit breaker:** on the calls to World and Player, same rule as Game.
+
+#### Lab 5 updates
+- **Database:** `exam-db` is a pg-router in front of `exam-db-1` (primary at the first start), `exam-db-2` and `exam-db-3` (standbys), `deploy/postgres/README.md`. `DATABASE_URL` is unchanged (`exam-db:5432`, the write port that follows the primary); the ETL reads the standbys on `exam-db:5433`.
+- **Failover:** after the router promotes a standby it closes the old connections; the pool drops them and dials again (idle connections live at most 30 s, any connection at most 2 min). `docker stop exam-db-1` → Exam answers again in under 15 s.
+- **No new endpoints or DTOs.** The image is `5.0.0`.
 
 ### 5.4 Resource Service (owner: Mitu Vladlen) — port 3005
  
@@ -755,6 +788,11 @@ Every resource below supports the same five operations:
 | Exam | `POST /events/exam-passed { playerId, courseId, category, grade }` | An exam is passed (mocked in Lab 1 behind `ExamServiceClient`) |
 | Game | `GET /rooms?available=true`, `GET /rooms/{roomId}/resource-nodes`, `GET /spawn-points` | Where players can act, where zombies spawn |
 
+#### Lab 5 updates
+- **Database:** MongoDB replica set `world-rs` with three members `world-mongo-1..3` (keyFile auth), `readPreference=primaryPreferred`; `docs/lab5/mongo-replica-sets.md`. The members elect a new PRIMARY themselves; the service logs every PRIMARY change.
+- **New variable:** `MONGO_SERVER_SELECTION_MS` (`5000`), how long a query waits for a PRIMARY during an election before it fails.
+- **No new endpoints or DTOs.** The image is `5.0.0`.
+
 ### 5.7 Zombie Service (owner: Mihai Mustea) — port 3012
 
 Bodies are JSON. Errors use `{ "error": "CODE", "message": "text" }`: `VALIDATION_ERROR` 400, `NOT_FOUND` 404, `CONFLICT` 409 (duplicate name or code), `INTERNAL_ERROR` 500.
@@ -794,6 +832,11 @@ Bodies are JSON. Errors use `{ "error": "CODE", "message": "text" }`: `VALIDATIO
 | From | Call | When |
 |---|---|---|
 | Game | `GET /zombie-types` | Zombie configs for the cycle |
+
+#### Lab 5 updates
+- **Database:** MongoDB replica set `zombie-rs` with three members `zombie-mongo-1..3` (keyFile auth), `readPreference=primaryPreferred`; `docs/lab5/mongo-replica-sets.md`. The members elect a new PRIMARY themselves; the service logs every PRIMARY change.
+- **New variable:** `MONGO_SERVER_SELECTION_MS` (`5000`), how long a query waits for a PRIMARY during an election before it fails.
+- **No new endpoints or DTOs.** The image is `5.0.0`.
 
 ### 5.8 Player Service (owner: Moraru Gabriel) — `/player` on the gateway (container port 3032)
 
@@ -950,6 +993,26 @@ Player Service calls no other service.
 - **CI.** `.github/workflows/docker-publish.yml` runs the tests on every PR to `development`/`main`. Every push to `main`
   pushes `gabriel120405/player-service:<package.json version>` and `:latest`. Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 
+#### Lab 5 updates
+- **`jti`:** every token from `POST /auth/login` and `/auth/register` has its own `jti`, so the gateway can revoke one token at logout (`auth:revoked:{jti}`, see 5.0).
+- **Saga participant** (`craft`, step 2 `POST /players/{playerId}/inventory` with `grantId` = `craftId`): a repeated grant is a no-op.
+- **New internal route** (only the broker calls it; the gateway answers `404`, contract §4):
+
+| Method | Path | Request body | Success response |
+|---|---|---|---|
+| POST | `/auth/logout` | – (Bearer) | `204`, presence `offline`; through the gateway the token is also revoked |
+| POST | `/players/{playerId}/inventory/grants/{grantId}/revert` | – (`Idempotency-Key: {sagaId}:{step}:compensate`) | `200 GrantRevert`, also for a repeat and for an unknown grant · `409 ITEM_ALREADY_USED` (the player no longer owns every granted item, nothing is taken back) |
+
+```json
+GrantRevert {
+  "playerId": "uuid", "grantId": "string (the craftId)",
+  "status": "REVERTED | ALREADY_REVERTED | NOT_FOUND",
+  "reverted": true,
+  "items": [ { "itemCode": "string", "quantity": 1 } ],
+  "inventory": [ { "itemCode": "string", "quantity": 0 } ]
+}
+```
+
 ### 5.9 Crafting Service (owner: Moraru Gabriel) — `/crafting` on the gateway (container port 3031)
 
 JSON over HTTP, UTF-8. Ids are UUIDs, timestamps ISO 8601 (UTC).
@@ -1041,6 +1104,55 @@ Nobody calls Crafting Service yet. The client (or Game Service) calls `POST /cra
 - **CI.** `.github/workflows/docker-publish.yml` runs the tests on every PR. Every push to `main` pushes
   `gabriel120405/crafting-service:<package.json version>` and `:latest`. Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
  
+### 5.10 Message Broker — sagas (owner: Alexandru Bujor) — gRPC 50051, admin 8600
+
+Lab 5 adds an **orchestrated, long-running saga** to the broker (Grades 8–9, no 2PC). The initiator sends every step in one `Broker.StartSaga`; the broker runs them one by one as `Broker.Call`s with `Idempotency-Key: {sagaId}:{step}`, and on a failure runs the compensations of the done steps in reverse order (`{sagaId}:{step}:compensate`). The state is in the broker's SQLite, so a restarted broker resumes every `RUNNING` / `COMPENSATING` saga. Rules: `docs/lab5-contract.md` §2–§6.
+
+| RPC | Request | Answer |
+|---|---|---|
+| `StartSaga` | `SagaRequest` | `SagaState` (`RUNNING` at once, or the end state with `wait = true`) |
+| `GetSaga` | `SagaRef { saga_id }` | `SagaState` |
+
+```protobuf
+SagaRequest { saga_id, saga_type ("craft" | "base-upgrade"), initiator, repeated SagaStep steps, map<string,string> headers, bool wait }
+SagaStep    { name ("resource.consume"), target_service, method, path, bytes body (JSON), StepCall compensation (unset = none) }
+SagaState   { saga_id, status (RUNNING | COMPLETED | COMPENSATING | COMPENSATED | FAILED), repeated StepState steps,
+              bytes result, error, saga_type, initiator, created_at, updated_at }
+StepState   { name, status (PENDING | RUNNING | SUCCEEDED | FAILED | COMPENSATING | COMPENSATED | SKIPPED | COMPENSATION_FAILED),
+              attempts, error, http_status }
+```
+
+| Method | Path (port 8600) | Success response |
+|---|---|---|
+| GET | `/sagas?status=&type=&limit=50&offset=` | `200 { "total", "inFlight", "items": [SagaState] }`, newest first |
+| GET | `/sagas/{id}` | `200` the saga, its steps with their compensation and the `journal` (time, attempt, HTTP status, error, instance, duration of every call) · `404 SAGA_NOT_FOUND` |
+
+- **Topics:** `saga.completed` / `saga.compensated` with `{sagaId, sagaType, initiator, status, result | error}`; the initiators (Crafting, Base) keep only their own.
+- **Failures:** a `4xx` step compensates without retry; a timeout or `5xx` compensates that step too. A compensation is retried after 1, 2, 4, 8 s; the 5th failure or a `409` puts it in the DLQ (kind `saga-compensation`) and the saga ends `FAILED`. `POST /dlq/{id}/retry` gives it 5 more attempts.
+- **Metrics:** `saga_total{type,outcome}`, `saga_duration_seconds{type}`, `saga_in_flight`; `/status` adds `sagasInFlight`. Grafana: **Sagas** panels in the Broker dashboard.
+- **New variable:** `SAGA_TIMEOUT_MS` (`60000`).
+
+### 5.11 ETL Service (owner: Moraru Gabriel) — port 3040
+
+Reads every service's database **from a replica** (`<db>:5433`, Mongo `secondaryPreferred`), only rows changed after the last run (`etl_watermarks`), and upserts them into the Data Warehouse `dw-db` (schema `dw`: `dim_date`, `dim_player`, `dim_room`, `dim_zombie_type`, `dim_resource_type`, `dim_recipe`, `fact_game_session`, `fact_exam_attempt`, `fact_resource_op`, `fact_craft`, `fact_base_upgrade`) by `source_id`. It never writes to a source and never deletes from the warehouse. Runs on start and every `ETL_INTERVAL_S` (300). Grafana: **Kahoots Analytics** dashboard.
+
+| Method | Path | Request body | Success response |
+|---|---|---|---|
+| GET | `/health` | – | `200 { "status": "ok", "service": "etl-service", "version" }` |
+| GET | `/status` | – | `200` the Lab 3 `/status` body, with every source and `dw-db` in `dependencies` |
+| GET | `/metrics` | – | Prometheus text |
+| POST | `/etl/run?wait=true\|false` | – | `202 { "status": "RUNNING" }` · `200 EtlRun` with `wait=true` · `409 RUN_IN_PROGRESS` |
+| GET | `/etl/runs?limit=20` | – | `200 { "running": false, "runs": [EtlRun] }` |
+
+```json
+EtlRun {
+  "runId": 12, "trigger": "startup | schedule | manual", "status": "RUNNING | SUCCESS | PARTIAL | FAILED",
+  "startedAt": "ISO 8601", "finishedAt": "ISO 8601 | null", "durationMs": 840,
+  "rowsLoaded": { "fact_game_session": 3, "fact_craft": 1 },
+  "errors": { "zombie-service": "string" }
+}
+```
+
 ## 6. GitHub Workflow
  
 ### Branches
@@ -1083,23 +1195,23 @@ git submodule update --init --recursive
  
 ## 7. Repository Links
  
-| Service | DockerHub (Lab 4 tag) | Private Repo (submodule) |
+| Service | DockerHub (Lab 5 tag) | Private Repo (submodule) |
 |---|---|---|
-| **API Gateway** | [alexandrubujor1/gateway](https://hub.docker.com/r/alexandrubujor1/gateway) `:4.0.0` | [gateway](https://github.com/kahoots-undead-faf-team-6/gateway) (private) |
-| **Service Discovery** | [alexandrubujor1/service-discovery](https://hub.docker.com/r/alexandrubujor1/service-discovery) `:4.0.0` | [service-discovery](https://github.com/kahoots-undead-faf-team-6/service-discovery) (private) |
-| **Message Broker** | `alexandrubujor1/message-broker:4.0.0` (first published at the Lab 4 release) | [message-broker](https://github.com/kahoots-undead-faf-team-6/message-broker) (private) |
-| Player Service | [gabriel120405/player-service](https://hub.docker.com/r/gabriel120405/player-service) `:4.0.0` | [player-service](https://github.com/kahoots-undead-faf-team-6/player-service) (private) |
-| Game Service | [alexandrubujor1/game-service](https://hub.docker.com/r/alexandrubujor1/game-service) `:4.0.0` | [game-service](https://github.com/kahoots-undead-faf-team-6/game-service) (private) |
-| Exam Service | [alexandrubujor1/exam-service](https://hub.docker.com/r/alexandrubujor1/exam-service) `:4.0.0` | [exam-service](https://github.com/kahoots-undead-faf-team-6/exam-service) (private) |
-| World Service | [mihaim888/world-service](https://hub.docker.com/r/mihaim888/world-service) `:4.0.0` | [world-service](https://github.com/kahoots-undead-faf-team-6/world-service) (private) |
-| Zombie Service | [mihaim888/zombie-service](https://hub.docker.com/r/mihaim888/zombie-service) `:4.0.0` | [zombie-service](https://github.com/kahoots-undead-faf-team-6/zombie-service) (private) |
-| Resource Service | [mituvladlen/resource-service](https://hub.docker.com/r/mituvladlen/resource-service) `:4.0.0` | [resource-service](https://github.com/kahoots-undead-faf-team-6/resource-service) (private) |
-| Base Service | [mituvladlen/base-service](https://hub.docker.com/r/mituvladlen/base-service) `:4.0.0` | [base-service](https://github.com/kahoots-undead-faf-team-6/base-service) (private) |
-| Crafting Service | [gabriel120405/crafting-service](https://hub.docker.com/r/gabriel120405/crafting-service) `:4.0.0` | [crafting-service](https://github.com/kahoots-undead-faf-team-6/crafting-service) (private) |
-| **pg-router** (Lab 5) | `mituvladlen/pg-router:5.0.0` (first published at the Lab 5 release) | this repo, [`deploy/postgres/pg-router`](./deploy/postgres/pg-router) |
-| **etl-service** (Lab 5) | `gabriel120405/etl-service:5.0.0` (first published at the Lab 5 release) | [etl-service](https://github.com/kahoots-undead-faf-team-6/etl-service) (private) |
+| **API Gateway** | [alexandrubujor1/gateway](https://hub.docker.com/r/alexandrubujor1/gateway) `:5.0.0` | [gateway](https://github.com/kahoots-undead-faf-team-6/gateway) (private) |
+| **Service Discovery** | [alexandrubujor1/service-discovery](https://hub.docker.com/r/alexandrubujor1/service-discovery) `:5.0.0` | [service-discovery](https://github.com/kahoots-undead-faf-team-6/service-discovery) (private) |
+| **Message Broker** | [alexandrubujor1/message-broker](https://hub.docker.com/r/alexandrubujor1/message-broker) `:5.0.0` | [message-broker](https://github.com/kahoots-undead-faf-team-6/message-broker) (private) |
+| Player Service | [gabriel120405/player-service](https://hub.docker.com/r/gabriel120405/player-service) `:5.0.0` | [player-service](https://github.com/kahoots-undead-faf-team-6/player-service) (private) |
+| Game Service | [alexandrubujor1/game-service](https://hub.docker.com/r/alexandrubujor1/game-service) `:5.0.0` | [game-service](https://github.com/kahoots-undead-faf-team-6/game-service) (private) |
+| Exam Service | [alexandrubujor1/exam-service](https://hub.docker.com/r/alexandrubujor1/exam-service) `:5.0.0` | [exam-service](https://github.com/kahoots-undead-faf-team-6/exam-service) (private) |
+| World Service | [mihaim888/world-service](https://hub.docker.com/r/mihaim888/world-service) `:5.0.0` | [world-service](https://github.com/kahoots-undead-faf-team-6/world-service) (private) |
+| Zombie Service | [mihaim888/zombie-service](https://hub.docker.com/r/mihaim888/zombie-service) `:5.0.0` | [zombie-service](https://github.com/kahoots-undead-faf-team-6/zombie-service) (private) |
+| Resource Service | [mituvladlen/resource-service](https://hub.docker.com/r/mituvladlen/resource-service) `:5.0.0` | [resource-service](https://github.com/kahoots-undead-faf-team-6/resource-service) (private) |
+| Base Service | [mituvladlen/base-service](https://hub.docker.com/r/mituvladlen/base-service) `:5.0.0` | [base-service](https://github.com/kahoots-undead-faf-team-6/base-service) (private) |
+| Crafting Service | [gabriel120405/crafting-service](https://hub.docker.com/r/gabriel120405/crafting-service) `:5.0.0` | [crafting-service](https://github.com/kahoots-undead-faf-team-6/crafting-service) (private) |
+| **pg-router** (Lab 5) | [mituvladlen/pg-router](https://hub.docker.com/r/mituvladlen/pg-router) `:5.0.0` | this repo, [`deploy/postgres/pg-router`](./deploy/postgres/pg-router) |
+| **etl-service** (Lab 5) | [gabriel120405/etl-service](https://hub.docker.com/r/gabriel120405/etl-service) `:5.0.0` | [etl-service](https://github.com/kahoots-undead-faf-team-6/etl-service) (private) |
 
-`deploy/docker-compose.yml` pulls these `:4.0.0` images. Each repo's CI pushes `:4.0.0` and `:latest` when `development` is merged into `main` for the Lab 4 release; the older tags (`:3.0.0`, `:2.0.0`) stay on DockerHub.
+`deploy/docker-compose.yml` pulls these `:5.0.0` images (also `valkey/valkey:8.0` for the cache). Each repo's CI pushes `:5.0.0` and `:latest` (linux/amd64 + linux/arm64) when `development` is merged into `main` for the Lab 5 release; the older tags (`:4.0.0`, `:3.0.0`, `:2.0.0`) stay on DockerHub.
  
 **Run requirements, Player + Crafting (2.0.0):** Docker only. The images are multi-arch (linux/amd64 + linux/arm64), so they run on Intel/AMD and Apple Silicon.
 GitHub Actions publishes them on every merge to `main` (`:2.0.0` and `:latest`).
