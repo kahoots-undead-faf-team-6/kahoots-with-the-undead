@@ -1195,23 +1195,23 @@ git submodule update --init --recursive
  
 ## 7. Repository Links
  
-| Service | DockerHub (Lab 4 tag) | Private Repo (submodule) |
+| Service | DockerHub (Lab 5 tag) | Private Repo (submodule) |
 |---|---|---|
-| **API Gateway** | [alexandrubujor1/gateway](https://hub.docker.com/r/alexandrubujor1/gateway) `:4.0.0` | [gateway](https://github.com/kahoots-undead-faf-team-6/gateway) (private) |
-| **Service Discovery** | [alexandrubujor1/service-discovery](https://hub.docker.com/r/alexandrubujor1/service-discovery) `:4.0.0` | [service-discovery](https://github.com/kahoots-undead-faf-team-6/service-discovery) (private) |
-| **Message Broker** | `alexandrubujor1/message-broker:4.0.0` (first published at the Lab 4 release) | [message-broker](https://github.com/kahoots-undead-faf-team-6/message-broker) (private) |
-| Player Service | [gabriel120405/player-service](https://hub.docker.com/r/gabriel120405/player-service) `:4.0.0` | [player-service](https://github.com/kahoots-undead-faf-team-6/player-service) (private) |
-| Game Service | [alexandrubujor1/game-service](https://hub.docker.com/r/alexandrubujor1/game-service) `:4.0.0` | [game-service](https://github.com/kahoots-undead-faf-team-6/game-service) (private) |
-| Exam Service | [alexandrubujor1/exam-service](https://hub.docker.com/r/alexandrubujor1/exam-service) `:4.0.0` | [exam-service](https://github.com/kahoots-undead-faf-team-6/exam-service) (private) |
-| World Service | [mihaim888/world-service](https://hub.docker.com/r/mihaim888/world-service) `:4.0.0` | [world-service](https://github.com/kahoots-undead-faf-team-6/world-service) (private) |
-| Zombie Service | [mihaim888/zombie-service](https://hub.docker.com/r/mihaim888/zombie-service) `:4.0.0` | [zombie-service](https://github.com/kahoots-undead-faf-team-6/zombie-service) (private) |
-| Resource Service | [mituvladlen/resource-service](https://hub.docker.com/r/mituvladlen/resource-service) `:4.0.0` | [resource-service](https://github.com/kahoots-undead-faf-team-6/resource-service) (private) |
-| Base Service | [mituvladlen/base-service](https://hub.docker.com/r/mituvladlen/base-service) `:4.0.0` | [base-service](https://github.com/kahoots-undead-faf-team-6/base-service) (private) |
-| Crafting Service | [gabriel120405/crafting-service](https://hub.docker.com/r/gabriel120405/crafting-service) `:4.0.0` | [crafting-service](https://github.com/kahoots-undead-faf-team-6/crafting-service) (private) |
-| **pg-router** (Lab 5) | `mituvladlen/pg-router:5.0.0` (first published at the Lab 5 release) | this repo, [`deploy/postgres/pg-router`](./deploy/postgres/pg-router) |
-| **etl-service** (Lab 5) | `gabriel120405/etl-service:5.0.0` (first published at the Lab 5 release) | [etl-service](https://github.com/kahoots-undead-faf-team-6/etl-service) (private) |
+| **API Gateway** | [alexandrubujor1/gateway](https://hub.docker.com/r/alexandrubujor1/gateway) `:5.0.0` | [gateway](https://github.com/kahoots-undead-faf-team-6/gateway) (private) |
+| **Service Discovery** | [alexandrubujor1/service-discovery](https://hub.docker.com/r/alexandrubujor1/service-discovery) `:5.0.0` | [service-discovery](https://github.com/kahoots-undead-faf-team-6/service-discovery) (private) |
+| **Message Broker** | [alexandrubujor1/message-broker](https://hub.docker.com/r/alexandrubujor1/message-broker) `:5.0.0` | [message-broker](https://github.com/kahoots-undead-faf-team-6/message-broker) (private) |
+| Player Service | [gabriel120405/player-service](https://hub.docker.com/r/gabriel120405/player-service) `:5.0.0` | [player-service](https://github.com/kahoots-undead-faf-team-6/player-service) (private) |
+| Game Service | [alexandrubujor1/game-service](https://hub.docker.com/r/alexandrubujor1/game-service) `:5.0.0` | [game-service](https://github.com/kahoots-undead-faf-team-6/game-service) (private) |
+| Exam Service | [alexandrubujor1/exam-service](https://hub.docker.com/r/alexandrubujor1/exam-service) `:5.0.0` | [exam-service](https://github.com/kahoots-undead-faf-team-6/exam-service) (private) |
+| World Service | [mihaim888/world-service](https://hub.docker.com/r/mihaim888/world-service) `:5.0.0` | [world-service](https://github.com/kahoots-undead-faf-team-6/world-service) (private) |
+| Zombie Service | [mihaim888/zombie-service](https://hub.docker.com/r/mihaim888/zombie-service) `:5.0.0` | [zombie-service](https://github.com/kahoots-undead-faf-team-6/zombie-service) (private) |
+| Resource Service | [mituvladlen/resource-service](https://hub.docker.com/r/mituvladlen/resource-service) `:5.0.0` | [resource-service](https://github.com/kahoots-undead-faf-team-6/resource-service) (private) |
+| Base Service | [mituvladlen/base-service](https://hub.docker.com/r/mituvladlen/base-service) `:5.0.0` | [base-service](https://github.com/kahoots-undead-faf-team-6/base-service) (private) |
+| Crafting Service | [gabriel120405/crafting-service](https://hub.docker.com/r/gabriel120405/crafting-service) `:5.0.0` | [crafting-service](https://github.com/kahoots-undead-faf-team-6/crafting-service) (private) |
+| **pg-router** (Lab 5) | [mituvladlen/pg-router](https://hub.docker.com/r/mituvladlen/pg-router) `:5.0.0` | this repo, [`deploy/postgres/pg-router`](./deploy/postgres/pg-router) |
+| **etl-service** (Lab 5) | [gabriel120405/etl-service](https://hub.docker.com/r/gabriel120405/etl-service) `:5.0.0` | [etl-service](https://github.com/kahoots-undead-faf-team-6/etl-service) (private) |
 
-`deploy/docker-compose.yml` pulls these `:4.0.0` images. Each repo's CI pushes `:4.0.0` and `:latest` when `development` is merged into `main` for the Lab 4 release; the older tags (`:3.0.0`, `:2.0.0`) stay on DockerHub.
+`deploy/docker-compose.yml` pulls these `:5.0.0` images (also `valkey/valkey:8.0` for the cache). Each repo's CI pushes `:5.0.0` and `:latest` (linux/amd64 + linux/arm64) when `development` is merged into `main` for the Lab 5 release; the older tags (`:4.0.0`, `:3.0.0`, `:2.0.0`) stay on DockerHub.
  
 **Run requirements, Player + Crafting (2.0.0):** Docker only. The images are multi-arch (linux/amd64 + linux/arm64), so they run on Intel/AMD and Apple Silicon.
 GitHub Actions publishes them on every merge to `main` (`:2.0.0` and `:latest`).
