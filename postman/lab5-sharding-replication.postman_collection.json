@@ -43,7 +43,17 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/player/auth/register"
+              "raw": "http://localhost:8080/player/auth/register",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "auth",
+                "register"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -84,7 +94,16 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/auth/token"
+              "raw": "http://localhost:8080/auth/token",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "auth",
+                "token"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -125,7 +144,16 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/auth/token"
+              "raw": "http://localhost:8080/auth/token",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "auth",
+                "token"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -158,7 +186,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/health/services"
+              "raw": "http://localhost:8080/health/services",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "health",
+                "services"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -185,7 +222,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8500/services"
+              "raw": "http://localhost:8500/services",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8500",
+              "path": [
+                "services"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -214,7 +259,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/logs/files"
+              "raw": "http://localhost:8080/admin/logs/files",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "logs",
+                "files"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -245,7 +300,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8500/alerts/recent"
+              "raw": "http://localhost:8500/alerts/recent",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8500",
+              "path": [
+                "alerts",
+                "recent"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -269,7 +333,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/topics"
+              "raw": "http://localhost:8600/topics",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "topics"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -299,7 +371,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/cache/ring"
+              "raw": "http://localhost:8080/admin/cache/ring",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "cache",
+                "ring"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -331,7 +413,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3040/status"
+              "raw": "http://localhost:3040/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3040",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -355,7 +445,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/sagas?limit=1"
+              "raw": "http://localhost:8600/sagas?limit=1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -385,7 +489,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3040/status"
+              "raw": "http://localhost:3040/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3040",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -413,7 +525,22 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "http://localhost:3040/etl/run?wait=true"
+              "raw": "http://localhost:3040/etl/run?wait=true",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3040",
+              "path": [
+                "etl",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -438,7 +565,22 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3040/etl/runs?limit=5"
+              "raw": "http://localhost:3040/etl/runs?limit=5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3040",
+              "path": [
+                "etl",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -482,7 +624,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8008/status"
+              "raw": "http://localhost:8008/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8008",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -521,7 +671,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8009/status"
+              "raw": "http://localhost:8009/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8009",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -560,7 +718,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8010/status"
+              "raw": "http://localhost:8010/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8010",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -599,7 +765,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8011/status"
+              "raw": "http://localhost:8011/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8011",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -632,7 +806,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -675,7 +860,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8008/status"
+              "raw": "http://localhost:8008/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8008",
+              "path": [
+                "status"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -713,7 +906,19 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/wood"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/wood",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources",
+                "wood"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -762,7 +967,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -804,7 +1020,16 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "zombie",
+                "zombie-types"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -836,7 +1061,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "zombie",
+                "zombie-types"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -868,7 +1102,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "zombie",
+                "zombie-types"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -914,7 +1157,16 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "zombie",
+                "zombie-types"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -956,7 +1208,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "zombie",
+                "zombie-types"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -988,7 +1249,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/exam/courses"
+              "raw": "http://localhost:8080/exam/courses",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "exam",
+                "courses"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1020,7 +1290,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/player/players/{{playerId}}"
+              "raw": "http://localhost:8080/player/players/{{playerId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "players",
+                "{{playerId}}"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1051,7 +1331,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/player/players/{{playerId}}"
+              "raw": "http://localhost:8080/player/players/{{playerId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "players",
+                "{{playerId}}"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1082,7 +1372,16 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/auth/logout"
+              "raw": "http://localhost:8080/auth/logout",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "auth",
+                "logout"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1114,7 +1413,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/player/players/{{playerId}}"
+              "raw": "http://localhost:8080/player/players/{{playerId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "players",
+                "{{playerId}}"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1153,7 +1462,16 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/auth/token"
+              "raw": "http://localhost:8080/auth/token",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "auth",
+                "token"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1206,7 +1524,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/cache/ring"
+              "raw": "http://localhost:8080/admin/cache/ring",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "cache",
+                "ring"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1247,7 +1575,23 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/cache/locate?path=/world/rooms"
+              "raw": "http://localhost:8080/admin/cache/locate?path=/world/rooms",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "cache",
+                "locate"
+              ],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "/world/rooms"
+                }
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1288,7 +1632,23 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/cache/locate?path=/zombie/zombie-types"
+              "raw": "http://localhost:8080/admin/cache/locate?path=/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "cache",
+                "locate"
+              ],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "/zombie/zombie-types"
+                }
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1329,7 +1689,23 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/cache/locate?path=/exam/courses"
+              "raw": "http://localhost:8080/admin/cache/locate?path=/exam/courses",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "cache",
+                "locate"
+              ],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "/exam/courses"
+                }
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1372,7 +1748,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "zombie",
+                "zombie-types"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1414,7 +1799,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/admin/cache/ring"
+              "raw": "http://localhost:8080/admin/cache/ring",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "admin",
+                "cache",
+                "ring"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1454,7 +1849,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/world/rooms"
+              "raw": "http://localhost:8080/world/rooms",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "world",
+                "rooms"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1495,7 +1899,19 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/wood"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/wood",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources",
+                "wood"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1540,7 +1956,19 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/metal_scraps"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/metal_scraps",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources",
+                "metal_scraps"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1585,7 +2013,19 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/paper"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/paper",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources",
+                "paper"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1634,7 +2074,16 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/base/bases"
+              "raw": "http://localhost:8080/base/bases",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "base",
+                "bases"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1684,7 +2133,18 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades"
+              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "base",
+                "bases",
+                "{{baseId}}",
+                "upgrades"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1729,7 +2189,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/sagas/{{sagaOk}}"
+              "raw": "http://localhost:8600/sagas/{{sagaOk}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas",
+                "{{sagaOk}}"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -1754,7 +2223,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1837,7 +2317,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/sagas?type=base-upgrade&limit=10"
+              "raw": "http://localhost:8600/sagas?type=base-upgrade&limit=10",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "base-upgrade"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -1866,7 +2364,16 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/sagas/{{sagaComp}}"
+              "raw": "http://localhost:8600/sagas/{{sagaComp}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas",
+                "{{sagaComp}}"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -1891,7 +2398,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{playerId}}",
+                "resources"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -1928,7 +2446,18 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades"
+              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "base",
+                "bases",
+                "{{baseId}}",
+                "upgrades"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1968,7 +2497,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/sagas?type=base-upgrade&limit=10"
+              "raw": "http://localhost:8600/sagas?type=base-upgrade&limit=10",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "base-upgrade"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -1992,7 +2539,19 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/resource/resources/consume/demo/revert"
+              "raw": "http://localhost:8080/resource/resources/consume/demo/revert",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "resources",
+                "consume",
+                "demo",
+                "revert"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -2023,7 +2582,20 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades/demo/apply"
+              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades/demo/apply",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "base",
+                "bases",
+                "{{baseId}}",
+                "upgrades",
+                "demo",
+                "apply"
+              ]
             },
             "auth": {
               "type": "bearer",
@@ -2054,7 +2626,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8600/metrics"
+              "raw": "http://localhost:8600/metrics",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "metrics"
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2088,7 +2668,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/gateway/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/gateway/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "alexandrubujor1",
+                "gateway",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2117,7 +2716,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/message-broker/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/message-broker/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "alexandrubujor1",
+                "message-broker",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2146,7 +2764,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/service-discovery/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/service-discovery/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "alexandrubujor1",
+                "service-discovery",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2175,7 +2812,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/game-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/game-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "alexandrubujor1",
+                "game-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2204,7 +2860,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/exam-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/exam-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "alexandrubujor1",
+                "exam-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2233,7 +2908,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/mihaim888/world-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/mihaim888/world-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "mihaim888",
+                "world-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2262,7 +2956,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/mihaim888/zombie-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/mihaim888/zombie-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "mihaim888",
+                "zombie-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2291,7 +3004,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/mituvladlen/resource-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/mituvladlen/resource-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "mituvladlen",
+                "resource-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2320,7 +3052,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/mituvladlen/base-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/mituvladlen/base-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "mituvladlen",
+                "base-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2349,7 +3100,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/mituvladlen/pg-router/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/mituvladlen/pg-router/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "mituvladlen",
+                "pg-router",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2378,7 +3148,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/gabriel120405/player-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/gabriel120405/player-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "gabriel120405",
+                "player-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2407,7 +3196,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/gabriel120405/crafting-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/gabriel120405/crafting-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "gabriel120405",
+                "crafting-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
@@ -2436,7 +3244,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "https://hub.docker.com/v2/repositories/gabriel120405/etl-service/tags?page_size=10"
+              "raw": "https://hub.docker.com/v2/repositories/gabriel120405/etl-service/tags?page_size=10",
+              "protocol": "https",
+              "host": [
+                "hub",
+                "docker",
+                "com"
+              ],
+              "path": [
+                "v2",
+                "repositories",
+                "gabriel120405",
+                "etl-service",
+                "tags"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
             },
             "auth": {
               "type": "noauth"
