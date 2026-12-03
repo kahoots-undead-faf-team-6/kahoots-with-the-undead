@@ -777,7 +777,7 @@ services:
 
   # ======================= Player Service (Gabriel) =======================
   player-service:
-    image: gabriel120405/player-service:${PLAYER_VERSION:-4.0.0}
+    image: gabriel120405/player-service:${PLAYER_VERSION:-5.0.0}
     restart: unless-stopped
     deploy:
       replicas: ${PLAYER_REPLICAS:-2}
@@ -800,26 +800,67 @@ services:
         condition: service_healthy
     # no published port: reach it through the gateway at /player
 
+  # player-db: the router + three nodes (Lab 5, deploy/postgres/README.md); DATABASE_URL is unchanged
   player-db:
-    image: postgres:16-alpine
-    restart: unless-stopped
+    <<: *pg-router
     environment:
+      ROUTER_NAME: player-db
+      PG_NODES: player-db-1:5432,player-db-2:5432,player-db-3:5432
+      PG_REPL_PASSWORD: ${PLAYER_PG_REPL_PASSWORD}
+      PG_FAILOVER_CHECKS: ${PG_FAILOVER_CHECKS:-3}
+      PG_CHECK_INTERVAL_MS: ${PG_CHECK_INTERVAL_MS:-2000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_DIR: /var/log/kahoots
+    ports:
+      - "127.0.0.1:5442:5432"   # the primary, for local tests (as before Lab 5)
+      - "127.0.0.1:8012:8008"   # /status and /metrics, for the demo
+
+  player-db-1:
+    <<: *pg-node
+    environment: &player-db-env
       POSTGRES_USER: ${PLAYER_DB_USER}
       POSTGRES_PASSWORD: ${PLAYER_DB_PASSWORD}
       POSTGRES_DB: ${PLAYER_DB_NAME}
+      PG_NODES: player-db-1:5432,player-db-2:5432,player-db-3:5432
+      PG_REPL_PASSWORD: ${PLAYER_PG_REPL_PASSWORD}
+      PG_NODE_NAME: player-db-1
+      PG_INITIAL_PRIMARY: "true"
     volumes:
-      - player-db-data:/var/lib/postgresql/data
-      - ../db-scripts/player-service:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 3s
-      retries: 20
-    ports:
-      - "127.0.0.1:5442:5432"
+      - player-db-1-data:/var/lib/postgresql/data
+      - ./postgres/standby-entrypoint.sh:/pg/standby-entrypoint.sh:ro
+      - ./postgres/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+      - ../db-scripts/player-service/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db-scripts/player-service/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  player-db-2:
+    <<: *pg-node
+    environment:
+      <<: *player-db-env
+      PG_NODE_NAME: player-db-2
+      PG_INITIAL_PRIMARY: "false"
+    volumes:
+      - player-db-2-data:/var/lib/postgresql/data
+      - ./postgres/standby-entrypoint.sh:/pg/standby-entrypoint.sh:ro
+      - ./postgres/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+      - ../db-scripts/player-service/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db-scripts/player-service/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  player-db-3:
+    <<: *pg-node
+    environment:
+      <<: *player-db-env
+      PG_NODE_NAME: player-db-3
+      PG_INITIAL_PRIMARY: "false"
+    volumes:
+      - player-db-3-data:/var/lib/postgresql/data
+      - ./postgres/standby-entrypoint.sh:/pg/standby-entrypoint.sh:ro
+      - ./postgres/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+      - ../db-scripts/player-service/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db-scripts/player-service/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
 
   # ======================= Crafting Service (Gabriel) =======================
   crafting-service:
-    image: gabriel120405/crafting-service:${CRAFTING_VERSION:-4.0.0}
+    image: gabriel120405/crafting-service:${CRAFTING_VERSION:-5.0.0}
     restart: unless-stopped
     deploy:
       replicas: ${CRAFTING_REPLICAS:-2}
@@ -833,6 +874,9 @@ services:
       # Lab 4: every call goes through the Message Broker (BROKER_GRPC_URL in *discovery-env)
       PLAYER_CLIENT: http          # player level + deliver the crafted item
       RESOURCE_CLIENT: ${CRAFTING_RESOURCE_CLIENT:-http}   # check + consume the materials (all-or-nothing), refund on failure
+      # Lab 5: POST /craft runs the saga "craft" in the broker's coordinator (Resource consume, Player grant)
+      CRAFT_SAGA: ${CRAFT_SAGA:-auto}
+      SAGA_WAIT_MS: ${CRAFT_SAGA_WAIT_MS:-3000}
       EXAM_CLIENT: http            # unlock condition: passed course
       WORLD_CLIENT: http           # unlock condition: unlocked wing
       REQUEST_TIMEOUT_MS: ${SERVICE_REQUEST_TIMEOUT_MS:-5000}
@@ -845,22 +889,63 @@ services:
         condition: service_healthy
     # no published port: reach it through the gateway at /crafting
 
+  # crafting-db: the router + three nodes (Lab 5, deploy/postgres/README.md); DATABASE_URL is unchanged
   crafting-db:
-    image: postgres:16-alpine
-    restart: unless-stopped
+    <<: *pg-router
     environment:
+      ROUTER_NAME: crafting-db
+      PG_NODES: crafting-db-1:5432,crafting-db-2:5432,crafting-db-3:5432
+      PG_REPL_PASSWORD: ${CRAFTING_PG_REPL_PASSWORD}
+      PG_FAILOVER_CHECKS: ${PG_FAILOVER_CHECKS:-3}
+      PG_CHECK_INTERVAL_MS: ${PG_CHECK_INTERVAL_MS:-2000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_DIR: /var/log/kahoots
+    ports:
+      - "127.0.0.1:5441:5432"   # the primary, for local tests (as before Lab 5)
+      - "127.0.0.1:8013:8008"   # /status and /metrics, for the demo
+
+  crafting-db-1:
+    <<: *pg-node
+    environment: &crafting-db-env
       POSTGRES_USER: ${CRAFTING_DB_USER}
       POSTGRES_PASSWORD: ${CRAFTING_DB_PASSWORD}
       POSTGRES_DB: ${CRAFTING_DB_NAME}
+      PG_NODES: crafting-db-1:5432,crafting-db-2:5432,crafting-db-3:5432
+      PG_REPL_PASSWORD: ${CRAFTING_PG_REPL_PASSWORD}
+      PG_NODE_NAME: crafting-db-1
+      PG_INITIAL_PRIMARY: "true"
     volumes:
-      - crafting-db-data:/var/lib/postgresql/data
-      - ../db-scripts/crafting-service:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 3s
-      retries: 20
-    ports:
-      - "127.0.0.1:5441:5432"
+      - crafting-db-1-data:/var/lib/postgresql/data
+      - ./postgres/standby-entrypoint.sh:/pg/standby-entrypoint.sh:ro
+      - ./postgres/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+      - ../db-scripts/crafting-service/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db-scripts/crafting-service/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  crafting-db-2:
+    <<: *pg-node
+    environment:
+      <<: *crafting-db-env
+      PG_NODE_NAME: crafting-db-2
+      PG_INITIAL_PRIMARY: "false"
+    volumes:
+      - crafting-db-2-data:/var/lib/postgresql/data
+      - ./postgres/standby-entrypoint.sh:/pg/standby-entrypoint.sh:ro
+      - ./postgres/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+      - ../db-scripts/crafting-service/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db-scripts/crafting-service/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  crafting-db-3:
+    <<: *pg-node
+    environment:
+      <<: *crafting-db-env
+      PG_NODE_NAME: crafting-db-3
+      PG_INITIAL_PRIMARY: "false"
+    volumes:
+      - crafting-db-3-data:/var/lib/postgresql/data
+      - ./postgres/standby-entrypoint.sh:/pg/standby-entrypoint.sh:ro
+      - ./postgres/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+      - ../db-scripts/crafting-service/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db-scripts/crafting-service/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
 
   # ======================= Data Warehouse + ETL (Lab 5, Gabriel) =======================
   # dw-db holds the star schema "dw" (db-scripts/dw/01-schema.sql). etl-service loads every service DB into it
@@ -894,12 +979,12 @@ services:
       PORT: "3040"
       DW_URL: postgres://${DW_DB_USER}:${DW_DB_PASSWORD}@dw-db:5432/${DW_DB_NAME}
       ETL_INTERVAL_S: ${ETL_INTERVAL_S:-300}
-      PLAYER_DB_URL: postgres://${PLAYER_DB_USER}:${PLAYER_DB_PASSWORD}@player-db:${ETL_PG_READ_PORT:-5432}/${PLAYER_DB_NAME}
-      CRAFTING_DB_URL: postgres://${CRAFTING_DB_USER}:${CRAFTING_DB_PASSWORD}@crafting-db:${ETL_PG_READ_PORT:-5432}/${CRAFTING_DB_NAME}
-      GAME_DB_URL: postgres://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game-db:${ETL_PG_READ_PORT:-5432}/${GAME_DB_NAME}
-      EXAM_DB_URL: postgres://${EXAM_DB_USER}:${EXAM_DB_PASSWORD}@exam-db:${ETL_PG_READ_PORT:-5432}/${EXAM_DB_NAME}
-      RESOURCE_DB_URL: postgres://${RESOURCE_DB_USER}:${RESOURCE_DB_PASSWORD}@resource-db:${ETL_PG_READ_PORT:-5432}/${RESOURCE_DB_NAME}
-      BASE_DB_URL: postgres://${BASE_DB_USER}:${BASE_DB_PASSWORD}@base-db:${ETL_PG_READ_PORT:-5432}/${BASE_DB_NAME}
+      PLAYER_DB_URL: postgres://${PLAYER_DB_USER}:${PLAYER_DB_PASSWORD}@player-db:${ETL_PG_READ_PORT:-5433}/${PLAYER_DB_NAME}
+      CRAFTING_DB_URL: postgres://${CRAFTING_DB_USER}:${CRAFTING_DB_PASSWORD}@crafting-db:${ETL_PG_READ_PORT:-5433}/${CRAFTING_DB_NAME}
+      GAME_DB_URL: postgres://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game-db:${ETL_PG_READ_PORT:-5433}/${GAME_DB_NAME}
+      EXAM_DB_URL: postgres://${EXAM_DB_USER}:${EXAM_DB_PASSWORD}@exam-db:${ETL_PG_READ_PORT:-5433}/${EXAM_DB_NAME}
+      RESOURCE_DB_URL: postgres://${RESOURCE_DB_USER}:${RESOURCE_DB_PASSWORD}@resource-db:${ETL_PG_READ_PORT:-5433}/${RESOURCE_DB_NAME}
+      BASE_DB_URL: postgres://${BASE_DB_USER}:${BASE_DB_PASSWORD}@base-db:${ETL_PG_READ_PORT:-5433}/${BASE_DB_NAME}
       WORLD_MONGO_URL: mongodb://${WORLD_MONGO_USER}:${WORLD_MONGO_PASSWORD}@world-mongo:27017/world?authSource=admin&readPreference=secondaryPreferred
       ZOMBIE_MONGO_URL: mongodb://${ZOMBIE_MONGO_USER}:${ZOMBIE_MONGO_PASSWORD}@zombie-mongo:27017/zombie?authSource=admin&readPreference=secondaryPreferred
     depends_on:
@@ -991,6 +1076,10 @@ volumes:
   base-db-1-data:
   base-db-2-data:
   base-db-3-data:
-  player-db-data:
-  crafting-db-data:
+  player-db-1-data:      # Lab 5: player-db as three replicated nodes
+  player-db-2-data:
+  player-db-3-data:
+  crafting-db-1-data:    # Lab 5: crafting-db as three replicated nodes
+  crafting-db-2-data:
+  crafting-db-3-data:
   dw-db-data:      # Lab 5: the Data Warehouse
