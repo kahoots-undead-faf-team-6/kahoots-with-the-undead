@@ -293,6 +293,6 @@ Order: this contract (day 1) and Vladlen's Postgres template block the rest. The
 
 Answered here as soon as the group decides:
 
-- Exact logout route in Player, and does the JWT carry `jti`? (Gabriel)
+- ~~Exact logout route in Player, and does the JWT carry `jti`? (Gabriel)~~ **Answered:** `POST /player/auth/logout` (Bearer, `204`, presence `offline`; the gateway also stores `auth:revoked:{jti}`), and every token from `/auth/login` and `/auth/register` carries its own `jti` (UUID) since player-service 5.0.0.
 - Does Mongo in compose use authentication? If yes, the replica set needs a `keyFile`. (Mihai)
 - Exact Lab 5 deadline (the 2 weeks from which date)?

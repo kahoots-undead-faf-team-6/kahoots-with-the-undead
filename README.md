@@ -1277,8 +1277,8 @@ Track lab tasks on the linked [GitHub Project](#).
 | Zombie Service | `localhost:8080/zombie` | MongoDB 7 (`zombie-mongo`, host port 27012) | `db-scripts/zombie-service/` |
 | Resource Service | `localhost:8080/resource` | PostgreSQL 16 (`resource-db`) | `db-scripts/resource-service/` |
 | Base Service | `localhost:8080/base` | PostgreSQL 16 (`base-db`) | `db-scripts/base-service/` |
-| Crafting Service | `localhost:8080/crafting` | PostgreSQL 16 (`crafting-db`, host port 5441) | `db-scripts/crafting-service/` |
-| Player Service | `localhost:8080/player` | PostgreSQL 16 (`player-db`, host port 5442) | `db-scripts/player-service/` |
+| Crafting Service | `localhost:8080/crafting` | PostgreSQL 16 (`crafting-db` router + `crafting-db-1..3`, host port 5441 = the primary, `/status` on 8013) | `db-scripts/crafting-service/` |
+| Player Service | `localhost:8080/player` | PostgreSQL 16 (`player-db` router + `player-db-1..3`, host port 5442 = the primary, `/status` on 8012) | `db-scripts/player-service/` |
 | Service Discovery (Lab 3) | `localhost:8500` (published only to show the registry) | none, in memory | – |
 | Message Broker (Lab 4) | gRPC `message-broker:50051` (Docker network only); admin API `localhost:8600` | SQLite on the `broker-data` volume (durable queues, dead letter channel) | – |
 | Prometheus / Grafana (Lab 4, profile `monitoring`) | `localhost:9090` / `localhost:3000` | volumes | – |
