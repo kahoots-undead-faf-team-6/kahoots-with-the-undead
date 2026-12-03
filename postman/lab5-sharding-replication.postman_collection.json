@@ -781,7 +781,101 @@
           }
         },
         {
-          "name": "5. Resource answers",
+          "name": "5. player-db: 1 primary + 2 standbys",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "const roles = s.nodes.map(n => n.role);",
+                  "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
+                  "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
+                  "pm.test(\"no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
+                  "console.log(\"player-db\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role).join(\" \"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8012/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8012",
+              "path": [
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "6. crafting-db: 1 primary + 2 standbys",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "const roles = s.nodes.map(n => n.role);",
+                  "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
+                  "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
+                  "pm.test(\"no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
+                  "console.log(\"crafting-db\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role).join(\" \"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8013/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8013",
+              "path": [
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "7. Resource answers",
           "event": [
             {
               "listen": "prerequest",
@@ -832,7 +926,7 @@
           }
         },
         {
-          "name": "6. After docker stop resource-db-1: new primary",
+          "name": "8. After docker stop resource-db-1: new primary",
           "event": [
             {
               "listen": "prerequest",
@@ -876,7 +970,7 @@
           }
         },
         {
-          "name": "7. After the failover: writes still work",
+          "name": "9. After the failover: writes still work",
           "event": [
             {
               "listen": "prerequest",
@@ -942,7 +1036,7 @@
           }
         },
         {
-          "name": "8. After the failover: reads still work",
+          "name": "10. After the failover: reads still work",
           "event": [
             {
               "listen": "prerequest",
@@ -2644,6 +2738,1033 @@
       ]
     },
     {
+      "name": "Grade 9 - craft saga (Gabriel)",
+      "description": "The saga `craft` (contract §4): crafting-service starts it, the broker runs Resource `POST /resources/consume` then Player `POST /players/{id}/inventory`, and undoes the consume when the grant fails. `phase=before`: 1-11. Then `docker compose stop player-service` and `phase=after` (same exported environment, the alice token is reused): 12-17 (start Player again afterwards).",
+      "item": [
+        {
+          "name": "1. Log in as alice (a seeded player Resource knows)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// phase=after: Player is stopped, so the token from the \"before\" run is reused (exported environment)",
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "keep(\"craftToken\", b.token);",
+                  "keep(\"craftPlayerId\", b.player.playerId);",
+                  "pm.test(\"the token has a jti (Lab 5)\", () => pm.expect(JSON.parse(atob(b.token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))).jti).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/player/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Set wood to 3 (one Barricade Kit)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/resource/players/{{craftPlayerId}}/resources/wood",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{craftPlayerId}}",
+                "resources",
+                "wood"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3. Set metal_scraps to 2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/resource/players/{{craftPlayerId}}/resources/metal_scraps",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{craftPlayerId}}",
+                "resources",
+                "metal_scraps"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4. Craft a Barricade Kit: saga COMPLETED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "keep(\"craftOk\", c.craftId);",
+                  "pm.test(\"craft completed\", () => pm.expect(c.status).to.eql(\"completed\"));",
+                  "console.log(\"craft\", c.craftId, c.status, JSON.stringify(c.produced));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/crafting/craft",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "crafting",
+                "craft"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipeId\": \"e0000000-0000-4000-8000-000000000001\",\n  \"craftId\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5. The craft saga in the broker: consume + grant SUCCEEDED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"COMPLETED\", () => pm.expect(s.status).to.eql(\"COMPLETED\"));",
+                  "pm.test(\"craft from crafting-service\", () => { pm.expect(s.sagaType).to.eql(\"craft\"); pm.expect(s.initiator).to.eql(\"crafting-service\"); });",
+                  "pm.test(\"resource.consume then player.grant, both SUCCEEDED\", () => {",
+                  "  pm.expect(s.steps.map(st => st.name)).to.eql([\"resource.consume\", \"player.grant\"]);",
+                  "  s.steps.forEach(st => pm.expect(st.status).to.eql(\"SUCCEEDED\"));",
+                  "});",
+                  "console.log(s.steps.map(st => st.name + \": \" + st.status).join(\" | \"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8600/sagas/{{craftOk}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas",
+                "{{craftOk}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "6. Materials were spent",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const q = Object.fromEntries(pm.response.json().items.map(i => [i.resourceTypeId, i.quantity]));",
+                  "pm.test(\"wood 0, metal_scraps 0\", () => { pm.expect(q.wood).to.eql(0); pm.expect(q.metal_scraps).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/resource/players/{{craftPlayerId}}/resources",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{craftPlayerId}}",
+                "resources"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. The item is in the inventory",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const kit = pm.response.json().items.find(i => i.itemCode === \"BARRICADE_KIT\");",
+                  "pm.test(\"has BARRICADE_KIT\", () => pm.expect(kit && kit.quantity).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/player/players/{{craftPlayerId}}/inventory",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "players",
+                "{{craftPlayerId}}",
+                "inventory"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "8. The same craftId again: 200 duplicate, no second saga",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"duplicate\", () => pm.expect(pm.response.json().duplicate).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/crafting/craft",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "crafting",
+                "craft"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipeId\": \"e0000000-0000-4000-8000-000000000001\",\n  \"craftId\": \"{{craftOk}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "9. No materials left: 409, saga COMPENSATED at step 1",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"INSUFFICIENT_RESOURCES\", () => pm.expect(pm.response.json().error).to.eql(\"INSUFFICIENT_RESOURCES\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/crafting/craft",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "crafting",
+                "craft"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipeId\": \"e0000000-0000-4000-8000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10. The craft is stored as completed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"completed\", () => pm.expect(pm.response.json().status).to.eql(\"completed\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/crafting/crafts/{{craftOk}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "crafting",
+                "crafts",
+                "{{craftOk}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11. Internal grant revert route hidden: 404",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/player/players/{{craftPlayerId}}/inventory/grants/{{craftOk}}/revert",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "player",
+                "players",
+                "{{craftPlayerId}}",
+                "inventory",
+                "grants",
+                "{{craftOk}}",
+                "revert"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12. After docker compose stop player-service: set wood 3",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/resource/players/{{craftPlayerId}}/resources/wood",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{craftPlayerId}}",
+                "resources",
+                "wood"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "13. After docker compose stop player-service: set metal_scraps 2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/resource/players/{{craftPlayerId}}/resources/metal_scraps",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{craftPlayerId}}",
+                "resources",
+                "metal_scraps"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14. After docker compose stop player-service: craft 502, ingredients returned",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }",
+                  "pm.variables.set(\"craftCompId\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"craftCompId\", pm.variables.get(\"craftCompId\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "pm.test(\"502 (or 202 while the broker still retries Player)\", () => pm.expect([502, 202]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "keep(\"craftComp\", pm.variables.get(\"craftCompId\"));",
+                  "if (pm.response.code === 502) pm.test(\"UPSTREAM_ERROR, ingredients returned\", () => { pm.expect(b.error).to.eql(\"UPSTREAM_ERROR\"); pm.expect(b.message).to.include(\"ingredients returned\"); });",
+                  "console.log(pm.response.code, b.error || b.status, b.message || \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/crafting/craft",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "crafting",
+                "craft"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipeId\": \"e0000000-0000-4000-8000-000000000001\",\n  \"craftId\": \"{{craftCompId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "15. The compensated saga: consume COMPENSATED, grant FAILED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"COMPENSATED (FAILED if the grant timed out: its revert waits in the DLQ for Player)\", () => pm.expect([\"COMPENSATED\", \"FAILED\"]).to.include(s.status));",
+                  "const consume = s.steps.find(st => st.name === \"resource.consume\");",
+                  "pm.test(\"resource.consume COMPENSATED\", () => pm.expect(consume.status).to.eql(\"COMPENSATED\"));",
+                  "console.log(s.status, \"|\", s.steps.map(st => st.name + \": \" + st.status).join(\" | \"), \"|\", s.error);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8600/sagas/{{craftComp}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8600",
+              "path": [
+                "sagas",
+                "{{craftComp}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "16. After the compensation: the materials are back",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const q = Object.fromEntries(pm.response.json().items.map(i => [i.resourceTypeId, i.quantity]));",
+                  "pm.test(\"wood 3, metal_scraps 2: nothing lost\", () => { pm.expect(q.wood).to.eql(3); pm.expect(q.metal_scraps).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/resource/players/{{craftPlayerId}}/resources",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "resource",
+                "players",
+                "{{craftPlayerId}}",
+                "resources"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "17. The craft is stored as failed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"failed (pending while the saga still runs)\", () => pm.expect([\"failed\", \"pending\"]).to.include(c.status));",
+                  "console.log(c.status, c.failureReason);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/crafting/crafts/{{craftComp}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "crafting",
+                "crafts",
+                "{{craftComp}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{craftToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Grade 10",
       "item": [
         {
@@ -3325,6 +4446,26 @@
     {
       "key": "sagaTries",
       "value": "0"
+    },
+    {
+      "key": "craftToken",
+      "value": ""
+    },
+    {
+      "key": "craftPlayerId",
+      "value": ""
+    },
+    {
+      "key": "craftOk",
+      "value": ""
+    },
+    {
+      "key": "craftComp",
+      "value": ""
+    },
+    {
+      "key": "craftCompId",
+      "value": ""
     }
   ]
 }

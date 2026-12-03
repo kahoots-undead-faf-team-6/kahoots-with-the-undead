@@ -121,6 +121,15 @@ Say "Grade 7: docker start cache-2"
 DC start cache-2
 
 Newman "grade-9" @("Grade 9") ""
+
+# Grade 9, the craft saga (Gabriel): a craft that completes, then one compensated with Player stopped
+Newman "grade-9-craft-before" @("Grade 9 - craft saga (Gabriel)") "before"
+Say "Grade 9 craft: docker compose stop player-service, waiting 15 s for Service Discovery to drop it"
+DC stop player-service
+Start-Sleep -Seconds 15
+Newman "grade-9-craft-after" @("Grade 9 - craft saga (Gabriel)") "after"
+Say "Grade 9 craft: docker compose start player-service"
+DC start player-service
 Newman "grade-10" @("Grade 10") ""
 
 # ---------------------------------------------------------------- 7. put the old primary back as a standby
