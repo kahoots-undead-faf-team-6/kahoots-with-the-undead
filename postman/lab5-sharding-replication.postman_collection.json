@@ -16,7 +16,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.environment.set(\"username\", \"lab5_\" + Date.now().toString(36) + Math.floor(Math.random() * 1e4));"
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "keep(\"username\", \"lab5_\" + Date.now().toString(36) + Math.floor(Math.random() * 1e4));"
                 ]
               }
             },
@@ -25,8 +26,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.environment.set(\"playerId\", pm.response.json().player.playerId);"
+                  "keep(\"playerId\", pm.response.json().player.playerId);"
                 ]
               }
             }
@@ -40,7 +43,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/player/auth/register"
+              "raw": "http://localhost:8080/player/auth/register"
             },
             "body": {
               "mode": "raw",
@@ -64,8 +67,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.environment.set(\"userToken\", pm.response.json().accessToken);"
+                  "keep(\"userToken\", pm.response.json().accessToken);"
                 ]
               }
             }
@@ -79,7 +84,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/token"
+              "raw": "http://localhost:8080/auth/token"
             },
             "body": {
               "mode": "raw",
@@ -103,8 +108,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.environment.set(\"adminToken\", pm.response.json().accessToken);"
+                  "keep(\"adminToken\", pm.response.json().accessToken);"
                 ]
               }
             }
@@ -118,7 +125,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/token"
+              "raw": "http://localhost:8080/auth/token"
             },
             "body": {
               "mode": "raw",
@@ -151,7 +158,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/health/services"
+              "raw": "http://localhost:8080/health/services"
             },
             "auth": {
               "type": "noauth"
@@ -178,7 +185,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{sdUrl}}/services"
+              "raw": "http://localhost:8500/services"
             },
             "auth": {
               "type": "noauth"
@@ -207,7 +214,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/logs/files"
+              "raw": "http://localhost:8080/admin/logs/files"
             },
             "auth": {
               "type": "bearer",
@@ -238,7 +245,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{sdUrl}}/alerts/recent"
+              "raw": "http://localhost:8500/alerts/recent"
             },
             "auth": {
               "type": "noauth"
@@ -262,7 +269,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/topics"
+              "raw": "http://localhost:8600/topics"
             },
             "auth": {
               "type": "noauth"
@@ -292,7 +299,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/ring"
+              "raw": "http://localhost:8080/admin/cache/ring"
             },
             "auth": {
               "type": "bearer",
@@ -324,7 +331,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/status"
+              "raw": "http://localhost:3040/status"
             },
             "auth": {
               "type": "noauth"
@@ -348,7 +355,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/sagas?limit=1"
+              "raw": "http://localhost:8600/sagas?limit=1"
             },
             "auth": {
               "type": "noauth"
@@ -378,7 +385,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/status"
+              "raw": "http://localhost:3040/status"
             },
             "auth": {
               "type": "noauth"
@@ -406,7 +413,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/etl/run?wait=true"
+              "raw": "http://localhost:3040/etl/run?wait=true"
             },
             "auth": {
               "type": "noauth"
@@ -431,7 +438,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/etl/runs?limit=5"
+              "raw": "http://localhost:3040/etl/runs?limit=5"
             },
             "auth": {
               "type": "noauth"
@@ -451,7 +458,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -490,7 +497,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -529,7 +536,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -568,7 +575,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -607,7 +614,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -625,7 +632,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
             },
             "auth": {
               "type": "bearer",
@@ -647,7 +654,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -683,7 +690,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -706,7 +713,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/wood"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/wood"
             },
             "body": {
               "mode": "raw",
@@ -737,7 +744,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -755,7 +762,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
             },
             "auth": {
               "type": "bearer",
@@ -797,7 +804,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types"
             },
             "auth": {
               "type": "bearer",
@@ -829,7 +836,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types"
             },
             "auth": {
               "type": "bearer",
@@ -861,7 +868,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types"
             },
             "auth": {
               "type": "bearer",
@@ -883,7 +890,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.environment.set(\"demoCode\", Date.now().toString(36).toUpperCase());"
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "keep(\"demoCode\", Date.now().toString(36).toUpperCase());"
                 ]
               }
             },
@@ -906,7 +914,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types"
             },
             "body": {
               "mode": "raw",
@@ -938,7 +946,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"MISS\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"MISS\"));",
-                  "const code = \"DEMO_\" + pm.environment.get(\"demoCode\");",
+                  "const code = \"DEMO_\" + pm.variables.get(\"demoCode\");",
                   "pm.test(\"new type listed\", () => pm.expect(pm.response.json().map(t => t.code)).to.include(code));"
                 ]
               }
@@ -948,7 +956,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types"
             },
             "auth": {
               "type": "bearer",
@@ -980,7 +988,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/exam/courses"
+              "raw": "http://localhost:8080/exam/courses"
             },
             "auth": {
               "type": "bearer",
@@ -1012,7 +1020,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/player/players/{{playerId}}"
+              "raw": "http://localhost:8080/player/players/{{playerId}}"
             },
             "auth": {
               "type": "bearer",
@@ -1043,7 +1051,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/player/players/{{playerId}}"
+              "raw": "http://localhost:8080/player/players/{{playerId}}"
             },
             "auth": {
               "type": "bearer",
@@ -1074,7 +1082,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/auth/logout"
+              "raw": "http://localhost:8080/auth/logout"
             },
             "auth": {
               "type": "bearer",
@@ -1106,7 +1114,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/player/players/{{playerId}}"
+              "raw": "http://localhost:8080/player/players/{{playerId}}"
             },
             "auth": {
               "type": "bearer",
@@ -1128,8 +1136,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.environment.set(\"userToken\", pm.response.json().accessToken);"
+                  "keep(\"userToken\", pm.response.json().accessToken);"
                 ]
               }
             }
@@ -1143,7 +1153,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/token"
+              "raw": "http://localhost:8080/auth/token"
             },
             "body": {
               "mode": "raw",
@@ -1172,7 +1182,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1196,7 +1206,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/ring"
+              "raw": "http://localhost:8080/admin/cache/ring"
             },
             "auth": {
               "type": "bearer",
@@ -1218,7 +1228,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1237,7 +1247,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/locate?path=/world/rooms"
+              "raw": "http://localhost:8080/admin/cache/locate?path=/world/rooms"
             },
             "auth": {
               "type": "bearer",
@@ -1259,7 +1269,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1278,7 +1288,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/locate?path=/zombie/zombie-types"
+              "raw": "http://localhost:8080/admin/cache/locate?path=/zombie/zombie-types"
             },
             "auth": {
               "type": "bearer",
@@ -1300,7 +1310,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1319,7 +1329,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/locate?path=/exam/courses"
+              "raw": "http://localhost:8080/admin/cache/locate?path=/exam/courses"
             },
             "auth": {
               "type": "bearer",
@@ -1341,8 +1351,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }",
-                  "const base = pm.environment.get(\"baseUrl\"); const t = pm.environment.get(\"userToken\"); const id = pm.environment.get(\"playerId\");",
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }",
+                  "const base = \"http://localhost:8080\"; const t = pm.variables.get(\"userToken\"); const id = pm.variables.get(\"playerId\");",
                   "const paths = [\"/exam/courses\", \"/zombie/zombie-types\", \"/world/rooms\", \"/resource/resource-types\", \"/crafting/recipes\", \"/player/players/\" + id, \"/exam/players/\" + id + \"/progress\"];",
                   "[1, 2, 3].forEach(() => paths.forEach(p => pm.sendRequest({ url: base + p, header: { Authorization: \"Bearer \" + t } }, () => {})));"
                 ]
@@ -1362,7 +1372,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
+              "raw": "http://localhost:8080/zombie/zombie-types"
             },
             "auth": {
               "type": "bearer",
@@ -1384,7 +1394,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1404,7 +1414,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/ring"
+              "raw": "http://localhost:8080/admin/cache/ring"
             },
             "auth": {
               "type": "bearer",
@@ -1426,7 +1436,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1444,7 +1454,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/world/rooms"
+              "raw": "http://localhost:8080/world/rooms"
             },
             "auth": {
               "type": "bearer",
@@ -1485,7 +1495,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/wood"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/wood"
             },
             "body": {
               "mode": "raw",
@@ -1530,7 +1540,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/metal_scraps"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/metal_scraps"
             },
             "body": {
               "mode": "raw",
@@ -1575,7 +1585,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/paper"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources/paper"
             },
             "body": {
               "mode": "raw",
@@ -1606,8 +1616,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.environment.set(\"baseId\", pm.response.json().id);",
+                  "keep(\"baseId\", pm.response.json().id);",
                   "pm.test(\"level 1\", () => pm.expect(pm.response.json().level).to.eql(1));"
                 ]
               }
@@ -1622,7 +1634,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/base/bases"
+              "raw": "http://localhost:8080/base/bases"
             },
             "body": {
               "mode": "raw",
@@ -1653,9 +1665,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
                   "pm.test(\"200 or 202\", () => pm.expect([200, 202]).to.include(pm.response.code));",
                   "const u = pm.response.json();",
-                  "pm.environment.set(\"sagaOk\", u.sagaId);",
+                  "keep(\"sagaOk\", u.sagaId);",
                   "console.log(u.status, u.fromLevel, \"->\", u.toLevel, \"saga\", u.sagaId);"
                 ]
               }
@@ -1670,7 +1684,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/base/bases/{{baseId}}/upgrades"
+              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades"
             },
             "body": {
               "mode": "raw",
@@ -1715,7 +1729,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/sagas/{{sagaOk}}"
+              "raw": "http://localhost:8600/sagas/{{sagaOk}}"
             },
             "auth": {
               "type": "noauth"
@@ -1740,7 +1754,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
             },
             "auth": {
               "type": "bearer",
@@ -1762,13 +1776,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const base = pm.environment.get(\"baseUrl\");",
-                  "const userToken = pm.environment.get(\"userToken\");",
-                  "const adminToken = pm.environment.get(\"adminToken\");",
-                  "const playerId = pm.environment.get(\"playerId\");",
-                  "const baseId = pm.environment.get(\"baseId\");",
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "const base = \"http://localhost:8080\";",
+                  "const userToken = pm.variables.get(\"userToken\");",
+                  "const adminToken = pm.variables.get(\"adminToken\");",
+                  "const playerId = pm.variables.get(\"playerId\");",
+                  "const baseId = pm.variables.get(\"baseId\");",
                   "const fund = { wood: 45, metal_scraps: 22, paper: 9 };",
-                  "pm.environment.set(\"sagaA\", \"\"); pm.environment.set(\"sagaB\", \"\");",
+                  "keep(\"sagaA\", \"\"); keep(\"sagaB\", \"\");",
                   "let left = Object.keys(fund).length;",
                   "Object.entries(fund).forEach(([type, quantity]) => pm.sendRequest({",
                   "  url: base + \"/resource/players/\" + playerId + \"/resources/\" + type, method: \"PUT\",",
@@ -1783,7 +1798,7 @@
                   "  }, (err, res) => {",
                   "    if (err) return console.log(v, \"error\", err);",
                   "    const j = res.json(); const u = j.upgrade || j;",
-                  "    pm.environment.set(v, u.sagaId || \"\");",
+                  "    keep(v, u.sagaId || \"\");",
                   "    console.log(v, res.code, u.status, u.fromLevel, \"->\", u.toLevel);",
                   "  }));",
                   "}));"
@@ -1795,21 +1810,23 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const ids = [pm.environment.get(\"sagaA\"), pm.environment.get(\"sagaB\")];",
+                  "function keep(k, v) { pm.collectionVariables.set(k, v); try { pm.environment.set(k, v); } catch (e) {} }",
+                  "",
+                  "const ids = [pm.variables.get(\"sagaA\"), pm.variables.get(\"sagaB\")];",
                   "const mine = pm.response.json().items.filter(s => ids.includes(s.sagaId));",
                   "const busy = mine.length < 2 || mine.some(s => [\"RUNNING\", \"COMPENSATING\"].includes(s.status));",
-                  "const tries = Number(pm.environment.get(\"sagaTries\") || 0);",
+                  "const tries = Number(pm.variables.get(\"sagaTries\") || 0);",
                   "if (busy && tries < 10) {",
-                  "  pm.environment.set(\"sagaTries\", tries + 1);",
+                  "  keep(\"sagaTries\", tries + 1);",
                   "  setTimeout(() => {}, 1500);",
                   "  postman.setNextRequest(pm.info.requestName);",
                   "} else {",
-                  "  pm.environment.set(\"sagaTries\", 0);",
+                  "  keep(\"sagaTries\", 0);",
                   "  pm.test(\"both sagas found\", () => pm.expect(mine.length).to.eql(2));",
                   "  pm.test(\"one COMPLETED\", () => pm.expect(mine.filter(s => s.status === \"COMPLETED\").length).to.eql(1));",
                   "  pm.test(\"one COMPENSATED\", () => pm.expect(mine.filter(s => s.status === \"COMPENSATED\").length).to.eql(1));",
                   "  const c = mine.find(s => s.status === \"COMPENSATED\");",
-                  "  if (c) pm.environment.set(\"sagaComp\", c.sagaId);",
+                  "  if (c) keep(\"sagaComp\", c.sagaId);",
                   "  console.log(mine.map(s => s.sagaId + \" \" + s.status + \" \" + (s.error || \"\")).join(\" | \"));",
                   "}"
                 ]
@@ -1820,7 +1837,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/sagas?type=base-upgrade&limit=10"
+              "raw": "http://localhost:8600/sagas?type=base-upgrade&limit=10"
             },
             "auth": {
               "type": "noauth"
@@ -1849,7 +1866,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/sagas/{{sagaComp}}"
+              "raw": "http://localhost:8600/sagas/{{sagaComp}}"
             },
             "auth": {
               "type": "noauth"
@@ -1874,7 +1891,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+              "raw": "http://localhost:8080/resource/players/{{playerId}}/resources"
             },
             "auth": {
               "type": "bearer",
@@ -1911,7 +1928,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/base/bases/{{baseId}}/upgrades"
+              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades"
             },
             "body": {
               "mode": "raw",
@@ -1951,7 +1968,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/sagas?type=base-upgrade&limit=10"
+              "raw": "http://localhost:8600/sagas?type=base-upgrade&limit=10"
             },
             "auth": {
               "type": "noauth"
@@ -1975,7 +1992,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/resource/resources/consume/demo/revert"
+              "raw": "http://localhost:8080/resource/resources/consume/demo/revert"
             },
             "auth": {
               "type": "bearer",
@@ -2006,7 +2023,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/base/bases/{{baseId}}/upgrades/demo/apply"
+              "raw": "http://localhost:8080/base/bases/{{baseId}}/upgrades/demo/apply"
             },
             "auth": {
               "type": "bearer",
@@ -2037,7 +2054,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{brokerUrl}}/metrics"
+              "raw": "http://localhost:8600/metrics"
             },
             "auth": {
               "type": "noauth"
@@ -2427,6 +2444,60 @@
           }
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "adminKey",
+      "value": "PASTE ADMIN_KEY FROM deploy/.env"
+    },
+    {
+      "key": "phase",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "playerId",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "demoCode",
+      "value": ""
+    },
+    {
+      "key": "baseId",
+      "value": ""
+    },
+    {
+      "key": "sagaOk",
+      "value": ""
+    },
+    {
+      "key": "sagaA",
+      "value": ""
+    },
+    {
+      "key": "sagaB",
+      "value": ""
+    },
+    {
+      "key": "sagaComp",
+      "value": ""
+    },
+    {
+      "key": "sagaTries",
+      "value": "0"
     }
   ]
 }

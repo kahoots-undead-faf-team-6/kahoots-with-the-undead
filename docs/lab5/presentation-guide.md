@@ -2,7 +2,7 @@
 
 Team 6, *In Kahoots with the Undead*, Lab 5 "Sharding and Replication" (5.0.0).
 
-- **Postman:** import `postman/lab5-sharding-replication.postman_collection.json` and the environment `deploy/lab5.postman_environment.json`. Select the environment **Kahoots Lab 5** (top right) and set `adminKey` = the `ADMIN_KEY` line of `deploy/.env`.
+- **Postman:** import `postman/lab5-sharding-replication.postman_collection.json` and the environment `deploy/lab5.postman_environment.json`. The URLs are written in full (localhost), no environment needed: open the collection → **Variables** tab → set `adminKey` = the `ADMIN_KEY` line of `deploy/.env` → Save.
 - **Folders = grades (Grade 1 … Grade 10; no Grade 8 folder: 2PC was replaced by sagas).** Click the numbered steps **one by one, top to bottom** (each one saves ids in the environment for the next). The **Tests** tab under each response shows the green checks; the **Console** (bottom left) shows the explanation lines.
 - **Terminal** steps are PowerShell, run from the repository root. Define this once per terminal:
 

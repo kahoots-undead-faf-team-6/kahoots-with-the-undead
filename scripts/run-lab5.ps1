@@ -9,7 +9,6 @@ $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Repo    = Join-Path $Here "kahoots-with-the-undead"
 $Results = Join-Path $Here "results"
 $Coll    = Join-Path $Here "lab5-sharding-replication.postman_collection.json"
-$Env0    = Join-Path $Here "lab5.postman_environment.json"
 New-Item -ItemType Directory -Force -Path $Results | Out-Null
 $Log = Join-Path $Results "run.log"
 Start-Transcript -Path $Log -Force | Out-Null
@@ -25,7 +24,7 @@ foreach ($t in "docker", "git") { if (-not (Get-Command $t -ErrorAction Silently
 if ($LASTEXITCODE -ne 0) { Fail "Docker Desktop is not running: start it and run this script again" }
 if (-not (Get-Command npx -ErrorAction SilentlyContinue)) { Fail "Node.js is not installed (https://nodejs.org, LTS): Newman runs with npx" }
 $Bash = @("C:\Program Files\Git\bin\bash.exe", "C:\Program Files (x86)\Git\bin\bash.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-foreach ($f in $Coll, $Env0) { if (-not (Test-Path $f)) { Fail "missing $f (keep it next to this script)" } }
+foreach ($f in @($Coll)) { if (-not (Test-Path $f)) { Fail "missing $f (keep it next to this script)" } }
 
 # ---------------------------------------------------------------- 2. code
 if (-not (Test-Path "$Repo\.git")) {
@@ -89,8 +88,8 @@ Say "Gateway is live. Giving the services 30 s to register in Service Discovery"
 Start-Sleep -Seconds 30
 
 # ---------------------------------------------------------------- 6. newman
-$EnvCur = Join-Path $Results "env.json"
-Copy-Item $Env0 $EnvCur -Force
+$EnvCur = Join-Path $Results "env-state.json"
+'{"name":"run","values":[]}' | Out-File -Encoding ascii $EnvCur
 function Newman([string]$Name, [string[]]$Folders, [string]$Phase) {
   Say "Postman: $Name"
   $json = Join-Path $Results "$Name.json"
@@ -132,6 +131,7 @@ DC up -d --no-deps $Primary
 
 # ---------------------------------------------------------------- 8. summary
 $sum = @()
+Remove-Item $EnvCur -ErrorAction SilentlyContinue
 $totalA = 0; $totalF = 0
 Get-ChildItem $Results -Filter "grade*.json" | Sort-Object Name | ForEach-Object {
   $j = Get-Content $_.FullName -Raw | ConvertFrom-Json
