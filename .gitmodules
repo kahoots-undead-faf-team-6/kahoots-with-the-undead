@@ -36,3 +36,6 @@
 	path = services/message-broker
 	url = https://github.com/kahoots-undead-faf-team-6/message-broker.git
 	branch = development
+[submodule "services/etl-service"]
+	path = services/etl-service
+	url = https://github.com/kahoots-undead-faf-team-6/etl-service.git
