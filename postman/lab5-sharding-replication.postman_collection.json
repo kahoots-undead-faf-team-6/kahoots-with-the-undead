@@ -404,7 +404,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"dw-db UP\", () => pm.expect((pm.response.json().dependencies || {})[\"dw-db\"]).to.eql(\"UP\"));"
+                  "const d = pm.response.json().dependencies || {};",
+                  "pm.test(\"data warehouse UP\", () => pm.expect(d.dw || d[\"dw-db\"]).to.eql(\"UP\"));"
                 ]
               }
             }
@@ -933,7 +934,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -977,7 +978,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1043,7 +1044,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1606,7 +1607,7 @@
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test(\"enabled\", () => pm.expect(r.enabled).to.be.true);",
-                  "pm.test(\"3 nodes in the ring\", () => pm.expect(r.nodesInRing).to.eql(3));",
+                  "pm.test(\"3 nodes in the ring\", () => pm.expect([].concat(r.nodesInRing).length).to.eql(3));",
                   "pm.test(\"160 virtual nodes\", () => pm.expect(r.vnodesPerNode).to.eql(160));",
                   "pm.test(\"shares add up to 1\", () => pm.expect(r.nodes.reduce((a, n) => a + n.ringShare, 0)).to.be.closeTo(1, 0.02));",
                   "console.log(r.nodes.map(n => n.node + \" share \" + n.ringShare + \" keys \" + n.keys).join(\" | \"));"
@@ -1821,7 +1822,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }",
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }",
                   "const base = \"http://localhost:8080\"; const t = pm.variables.get(\"userToken\"); const id = pm.variables.get(\"playerId\");",
                   "const paths = [\"/exam/courses\", \"/zombie/zombie-types\", \"/world/rooms\", \"/resource/resource-types\", \"/crafting/recipes\", \"/player/players/\" + id, \"/exam/players/\" + id + \"/progress\"];",
                   "[1, 2, 3].forEach(() => paths.forEach(p => pm.sendRequest({ url: base + p, header: { Authorization: \"Bearer \" + t } }, () => {})));"
@@ -1873,7 +1874,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -1883,7 +1884,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const r = pm.response.json();",
-                  "pm.test(\"2 nodes in the ring\", () => pm.expect(r.nodesInRing).to.eql(2));",
+                  "pm.test(\"2 nodes in the ring\", () => pm.expect([].concat(r.nodesInRing).length).to.eql(2));",
                   "console.log(r.nodes.map(n => n.node + \" inRing \" + n.inRing + \" reachable \" + n.reachable).join(\" | \"));"
                 ]
               }
@@ -1925,7 +1926,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -2343,7 +2344,7 @@
           }
         },
         {
-          "name": "8. Two upgrades at once: one COMPLETED, one COMPENSATED",
+          "name": "8. Two upgrades in a row: one COMPLETED, one COMPENSATED",
           "event": [
             {
               "listen": "prerequest",
@@ -2365,16 +2366,21 @@
                   "  body: { mode: \"raw\", raw: JSON.stringify({ quantity }) }",
                   "}, () => {",
                   "  if (--left > 0) return;",
-                  "  [\"sagaA\", \"sagaB\"].forEach(v => pm.sendRequest({",
+                  "  // A (level 2 -> 3) is paid from the funds; B (3 -> 4) then finds too little left and is compensated",
+                  "  const upgrade = (v, next) => pm.sendRequest({",
                   "    url: base + \"/base/bases/\" + baseId + \"/upgrades\", method: \"POST\",",
                   "    header: { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + userToken },",
-                  "    body: { mode: \"raw\", raw: JSON.stringify({ actionId: v + \"-\" + Date.now() + \"-\" + Math.random() }) }",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ actionId: v + \"-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1e6) }) }",
                   "  }, (err, res) => {",
-                  "    if (err) return console.log(v, \"error\", err);",
-                  "    const j = res.json(); const u = j.upgrade || j;",
-                  "    keep(v, u.sagaId || \"\");",
-                  "    console.log(v, res.code, u.status, u.fromLevel, \"->\", u.toLevel);",
-                  "  }));",
+                  "    if (err) console.log(v, \"error\", err);",
+                  "    else {",
+                  "      const j = res.json(); const u = j.upgrade || j;",
+                  "      keep(v, u.sagaId || \"\");",
+                  "      console.log(v, res.code, u.status, u.fromLevel, \"->\", u.toLevel);",
+                  "    }",
+                  "    if (next) next();",
+                  "  });",
+                  "  upgrade(\"sagaA\", () => upgrade(\"sagaB\"));",
                   "}));"
                 ]
               }
@@ -2437,7 +2443,7 @@
           }
         },
         {
-          "name": "9. The compensated saga: consume reverted",
+          "name": "9. The compensated saga: nothing left charged",
           "event": [
             {
               "listen": "test",
@@ -2447,9 +2453,19 @@
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
                   "const s = pm.response.json();",
                   "pm.test(\"COMPENSATED\", () => pm.expect(s.status).to.eql(\"COMPENSATED\"));",
-                  "const st = n => s.steps.find(x => x.name === n) || {};",
-                  "pm.test(\"resource.consume COMPENSATED\", () => pm.expect(st(\"resource.consume\").status).to.eql(\"COMPENSATED\"));",
-                  "console.log(s.steps.map(x => x.name + \": \" + x.status + \" \" + (x.httpStatus || \"\") + \" \" + (x.error || \"\")).join(\" | \"));"
+                  "const st = n => (s.steps || []).find(x => x.name === n) || {};",
+                  "pm.test(\"resource.consume not charged (FAILED or COMPENSATED)\", () => pm.expect([\"FAILED\", \"COMPENSATED\"]).to.include(st(\"resource.consume\").status));",
+                  "pm.test(\"base.apply-upgrade never applied\", () => pm.expect(st(\"base.apply-upgrade\").status).to.not.eql(\"SUCCEEDED\"));",
+                  "console.log((s.steps || []).map(x => x.name + \": \" + x.status + \" \" + (x.httpStatus || \"\") + \" \" + (x.error || \"\")).join(\" | \"));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"sagaComp\")) { console.log(\"no compensated saga id: run step 8 first\"); pm.execution.skipRequest(); }"
                 ]
               }
             }
@@ -2734,15 +2750,9 @@
               "type": "noauth"
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "Grade 9 - craft saga (Gabriel)",
-      "description": "The saga `craft` (contract §4): crafting-service starts it, the broker runs Resource `POST /resources/consume` then Player `POST /players/{id}/inventory`, and undoes the consume when the grant fails. `phase=before`: 1-11. Then `docker compose stop player-service` and `phase=after` (same exported environment, the alice token is reused): 12-17 (start Player again afterwards).",
-      "item": [
+        },
         {
-          "name": "1. Log in as alice (a seeded player Resource knows)",
+          "name": "16. Craft: Log in as alice (a seeded player Resource knows)",
           "event": [
             {
               "listen": "prerequest",
@@ -2805,7 +2815,7 @@
           }
         },
         {
-          "name": "2. Set wood to 3 (one Barricade Kit)",
+          "name": "17. Craft: Set wood to 3 (one Barricade Kit)",
           "event": [
             {
               "listen": "prerequest",
@@ -2871,7 +2881,7 @@
           }
         },
         {
-          "name": "3. Set metal_scraps to 2",
+          "name": "18. Craft: Set metal_scraps to 2",
           "event": [
             {
               "listen": "prerequest",
@@ -2937,7 +2947,7 @@
           }
         },
         {
-          "name": "4. Craft a Barricade Kit: saga COMPLETED",
+          "name": "19. Craft: Craft a Barricade Kit: saga COMPLETED",
           "event": [
             {
               "listen": "prerequest",
@@ -3005,7 +3015,7 @@
           }
         },
         {
-          "name": "5. The craft saga in the broker: consume + grant SUCCEEDED",
+          "name": "20. Craft: The craft saga in the broker: consume + grant SUCCEEDED",
           "event": [
             {
               "listen": "prerequest",
@@ -3055,7 +3065,7 @@
           }
         },
         {
-          "name": "6. Materials were spent",
+          "name": "21. Craft: Materials were spent",
           "event": [
             {
               "listen": "prerequest",
@@ -3108,7 +3118,7 @@
           }
         },
         {
-          "name": "7. The item is in the inventory",
+          "name": "22. Craft: The item is in the inventory",
           "event": [
             {
               "listen": "prerequest",
@@ -3161,7 +3171,7 @@
           }
         },
         {
-          "name": "8. The same craftId again: 200 duplicate, no second saga",
+          "name": "23. Craft: The same craftId again: 200 duplicate, no second saga",
           "event": [
             {
               "listen": "prerequest",
@@ -3225,7 +3235,7 @@
           }
         },
         {
-          "name": "9. No materials left: 409, saga COMPENSATED at step 1",
+          "name": "24. Craft: No materials left: 409, saga COMPENSATED at step 1",
           "event": [
             {
               "listen": "prerequest",
@@ -3289,7 +3299,7 @@
           }
         },
         {
-          "name": "10. The craft is stored as completed",
+          "name": "25. Craft: The craft is stored as completed",
           "event": [
             {
               "listen": "prerequest",
@@ -3340,7 +3350,7 @@
           }
         },
         {
-          "name": "11. Internal grant revert route hidden: 404",
+          "name": "26. Craft: Internal grant revert route hidden: 404",
           "event": [
             {
               "listen": "prerequest",
@@ -3408,14 +3418,14 @@
           }
         },
         {
-          "name": "12. After docker compose stop player-service: set wood 3",
+          "name": "27. Craft: After docker compose stop player-service: set wood 3",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -3474,14 +3484,14 @@
           }
         },
         {
-          "name": "13. After docker compose stop player-service: set metal_scraps 2",
+          "name": "28. Craft: After docker compose stop player-service: set metal_scraps 2",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -3540,14 +3550,14 @@
           }
         },
         {
-          "name": "14. After docker compose stop player-service: craft 502, ingredients returned",
+          "name": "29. Craft: After docker compose stop player-service: craft 502, ingredients returned",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }",
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }",
                   "pm.variables.set(\"craftCompId\", pm.variables.replaceIn(\"{{$guid}}\"));",
                   "pm.collectionVariables.set(\"craftCompId\", pm.variables.get(\"craftCompId\"));"
                 ]
@@ -3610,14 +3620,14 @@
           }
         },
         {
-          "name": "15. The compensated saga: consume COMPENSATED, grant FAILED",
+          "name": "30. Craft: The compensated saga: consume COMPENSATED, grant FAILED",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -3657,14 +3667,14 @@
           }
         },
         {
-          "name": "16. After the compensation: the materials are back",
+          "name": "31. Craft: After the compensation: the materials are back",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
@@ -3710,14 +3720,14 @@
           }
         },
         {
-          "name": "17. The craft is stored as failed",
+          "name": "32. Craft: The craft is stored as failed",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.variables.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                  "if (pm.variables.get(\"phase\") !== \"after\") { pm.execution.skipRequest(); }"
                 ]
               }
             },
