@@ -151,6 +151,19 @@ dc stop cache-2
 **Browser:** Grafana → **Message Broker** → **Sagas** panels (completed / compensated / duration / in flight).
 **Say:** the broker stores every saga and step in SQLite before acting, so a restarted broker resumes it; idempotency keys `{sagaId}:{step}` and `{sagaId}:{step}:compensate` make retries safe; a compensation is retried 1-2-4-8 s, then goes to the DLQ.
 
+### Grade 9 – the craft saga (Gabriel)
+
+**Postman:** folder **Grade 9 - craft saga (Gabriel)**, environment variable `phase` = `before`, then `after`.
+1. **Log in as alice** → a seeded player that Resource knows (Resource runs with `CLIENT_MODE=mock`); the test also shows the token's `jti`.
+2. **Set wood 3, metal_scraps 2**, **Craft a Barricade Kit** → `201`, craft `completed`.
+3. **The craft saga in the broker** → `COMPLETED`, initiator `crafting-service`; Console: `resource.consume: SUCCEEDED | player.grant: SUCCEEDED`.
+4. **Materials were spent** (wood 0, metal 0), **The item is in the inventory** (`BARRICADE_KIT`), **The same craftId again** → `200 duplicate`, no second saga.
+5. **No materials left** → `409 INSUFFICIENT_RESOURCES`, the saga is `COMPENSATED` at step 1 with nothing to undo. **Internal grant revert route** → `404`.
+6. Terminal: `docker compose stop player-service`, wait ~15 s, set `phase` = `after` and run the folder again (requests 12–17):
+   **Craft** → `502 UPSTREAM_ERROR … ingredients returned`; **The compensated saga** → `resource.consume: COMPENSATED`, `player.grant: FAILED 503`; **The materials are back** → wood 3, metal 2; **The craft is stored as failed**. Then `docker compose start player-service`.
+
+**Say:** crafting-service only stores the craft `pending` and calls `Broker.StartSaga` (sagaId = craftId = Resource `actionId` = Player `grantId`); the broker runs consume, then grant, and undoes the consume when the grant fails. The end also comes back as `saga.completed` / `saga.compensated`, which finish the craft and publish `item.crafted` once. If Player is stopped *during* a grant (a timeout), the broker also tries to revert the grant; that revert waits in the DLQ until Player is back (`POST localhost:8600/dlq/{id}/retry`), then the saga ends `COMPENSATED`.
+
 ## Grade 10 – Postman, diagram, DockerHub, README
 
 1. **Postman:** this collection itself (one folder per grade, tests on every request). Folder **Grade 10** → every image has a `5.x` tag with `amd64` + `arm64`.
