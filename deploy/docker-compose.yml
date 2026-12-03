@@ -219,7 +219,7 @@ services:
 
   # ======================= API Gateway (Lab 2) =======================
   gateway:
-    image: alexandrubujor1/gateway:${GATEWAY_VERSION:-5.0.0}
+    image: alexandrubujor1/gateway:${GATEWAY_VERSION:-5.0.1}
     restart: unless-stopped
     volumes: [*logs-volume]
     environment:
@@ -632,11 +632,11 @@ services:
       STORAGE: postgres
       DATABASE_URL: postgres://${RESOURCE_DB_USER}:${RESOURCE_DB_PASSWORD}@resource-db:5432/${RESOURCE_DB_NAME}
       SEED_ON_START: "true"
-      CLIENT_MODE: mock            # Player and World mocked (see README)
-      # The mock knows Base's players (player-1..5) and the seeded Player Service users
-      # alice, bob and carol, so Base upgrades and Crafting both work against it.
+      # Lab 5: Player and World are called through the Message Broker, so every registered
+      # player exists here (the sagas and the Lab 5 Postman collection use fresh players).
+      # CLIENT_MODE=mock only knows MOCK_PLAYERS (player-1..5, alice, bob, carol).
+      CLIENT_MODE: ${RESOURCE_CLIENT_MODE:-http}
       MOCK_PLAYERS: player-1,player-2,player-3,player-4,player-5,aaaaaaaa-0000-4000-8000-000000000001,aaaaaaaa-0000-4000-8000-000000000002,aaaaaaaa-0000-4000-8000-000000000003
-      # Lab 4: with CLIENT_MODE=http, Player and World are called through the Message Broker
       REQUEST_TIMEOUT_MS: ${SERVICE_REQUEST_TIMEOUT_MS:-5000}
       MAX_CONCURRENT_REQUESTS: ${SERVICE_MAX_CONCURRENT_REQUESTS:-50}
       DEMO_MODE: ${DEMO_MODE:-false}
@@ -710,7 +710,8 @@ services:
       PORT: "3002"
       STORAGE: postgres
       DATABASE_URL: postgres://${BASE_DB_USER}:${BASE_DB_PASSWORD}@base-db:5432/${BASE_DB_NAME}
-      CLIENT_MODE: mock            # Player and World mocked (Base still uses player-1..3)
+      CLIENT_MODE: mock            # World mocked
+      PLAYER_CLIENT: ${BASE_PLAYER_CLIENT:-http}   # Lab 5: real player check through the Message Broker (fresh players)
       RESOURCE_CLIENT: http        # real call to Resource Service, through the Message Broker (Lab 4)
       REQUEST_TIMEOUT_MS: ${SERVICE_REQUEST_TIMEOUT_MS:-5000}
       MAX_CONCURRENT_REQUESTS: ${SERVICE_MAX_CONCURRENT_REQUESTS:-50}
