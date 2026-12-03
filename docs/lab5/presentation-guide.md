@@ -2,8 +2,8 @@
 
 Team 6, *In Kahoots with the Undead*, Lab 5 "Sharding and Replication" (5.0.0).
 
-- **Postman:** import `postman/lab5-sharding-replication.postman_collection.json` and the environment `deploy/lab5.postman_environment.json`. Select the environment **Kahoots Lab 5 (local compose)** (top right) and set `adminKey` = the `ADMIN_KEY` line of `deploy/.env`.
-- **Folders = grades.** Open a folder and click the requests **one by one, top to bottom** (each one saves ids for the next). The **Tests** tab under each response shows the green checks; the **Console** (bottom left) shows the explanation lines.
+- **Postman:** import `postman/lab5-sharding-replication.postman_collection.json` and the environment `deploy/lab5.postman_environment.json`. Select the environment **Kahoots Lab 5** (top right) and set `adminKey` = the `ADMIN_KEY` line of `deploy/.env`.
+- **Folders = grades (Grade 1 … Grade 10; no Grade 8 folder: 2PC was replaced by sagas).** Click the numbered steps **one by one, top to bottom** (each one saves ids in the environment for the next). The **Tests** tab under each response shows the green checks; the **Console** (bottom left) shows the explanation lines.
 - **Terminal** steps are PowerShell, run from the repository root. Define this once per terminal:
 
 ```powershell
@@ -32,7 +32,7 @@ function dc { docker compose -f deploy/docker-compose.yml --env-file deploy/.env
    dc --profile monitoring up -d
    dc ps            # wait ~1-2 minutes until everything is "healthy"
    ```
-5. **Warm-up run:** Postman → right-click the collection → **Run** → select only **00 Setup** and **Grade 10**, run. All green = ready. Then run **00 Setup** once by hand (it creates the player you use in the demo).
+5. **Warm-up run:** Postman → right-click the collection → **Run** → select only **Grade 1** and **Grade 10**, run. All green = ready. Then run **Grade 1** once by hand (it creates the player you use in the demo).
 6. Open in the browser, each in its own tab:
    - README on GitHub: `https://github.com/kahoots-undead-faf-team-6/kahoots-with-the-undead/tree/development#3-architecture-diagram`
    - Grafana: `http://localhost:3000` (dashboards **Kahoots Analytics** and **Message Broker**)
@@ -40,9 +40,13 @@ function dc { docker compose -f deploy/docker-compose.yml --env-file deploy/.env
 
 ---
 
+## One-click check before the presentation
+
+`run-lab5.ps1` (next to the collection) starts the stack, waits until every container is healthy, runs every folder with Newman, stops the database primary and `cache-2` between the before/after steps, and writes `results/summary.txt`.
+
 ## Grade 1 – Exist
 
-Show the stack running: `dc ps` (about 45 containers, all healthy) and Postman **00 Setup → Service Discovery: every service is registered** (green checks for all 9 services).
+Show the stack running: `dc ps` (about 45 containers, all healthy) and Postman **Grade 1 → 5. Service Discovery: every service registered** (green checks for all 9 services).
 
 ## Grade 2 – Forgotten components on the diagram
 
@@ -56,7 +60,7 @@ Show the stack running: `dc ps` (about 45 containers, all healthy) and Postman *
 
 ## Grade 4 – Data Warehouse + ETL
 
-**Postman:** folder **Grade 4 - Data Warehouse + ETL**
+**Postman:** folder **Grade 4**
 1. **ETL /status** → every source and `dw-db` in `dependencies` (Console shows them).
 2. **Run the ETL now** → `status: SUCCESS`, `rowsLoaded` per fact table (Console).
 3. **ETL run history** → the scheduled runs (every 5 min) and yours.
@@ -71,7 +75,7 @@ dc exec dw-db psql -U dw -d dw -c "SELECT 'game sessions', count(*) FROM dw.fact
 
 ## Grade 5 – Replication + failover (min. 2 replicas)
 
-**Postman:** folder **Grade 5 - Replication + failover**
+**Postman:** folder **Grade 5**
 1. The four **…-db: one primary, two standbys, no lag** requests (ports 8008–8011): 1 primary + 2 standbys each, `lagBytes: 0`.
 2. **Resource answers (before the failover)** → 200.
 
@@ -100,7 +104,7 @@ Then in Postman, any `GET {{baseUrl}}/world/rooms` (e.g. the last request of Gra
 
 ## Grade 6 – Cache for GET requests and auth data
 
-**Postman:** folder **Grade 6 - Cache (GET answers + auth data)**, in order:
+**Postman:** folder **Grade 6**, in order:
 1. **Zombie types** with `Cache-Control: no-cache` → `X-Cache: BYPASS`.
 2. **MISS or HIT**, then **again -> HIT** → `X-Cache: HIT` + `Age` header (show the **Headers** tab and the response time).
 3. **Admin adds a zombie type** → 201 (a write).
@@ -114,7 +118,7 @@ Then in Postman, any `GET {{baseUrl}}/world/rooms` (e.g. the last request of Gra
 
 ## Grade 7 – Consistent hashing + sharding
 
-**Postman:** folder **Grade 7 - Sharding with consistent hashing**
+**Postman:** folder **Grade 7**
 1. **The ring** → 3 nodes, 160 virtual nodes each, `ringShare` ≈ 0.33 each, `keys` per node (Console).
 2. **Where does … live?** ×3 → the keys land on different nodes (`node` in each answer; Console lists them).
 
@@ -133,7 +137,7 @@ dc stop cache-2
 
 ## Grade 9 – Long-running sagas, coordinator in the Message Broker
 
-**Postman:** folder **Grades 8-9 - Sagas in the Message Broker (instead of 2PC)**
+**Postman:** folder **Grade 9**
 1. **Fund the player** ×3, **Create the player's base** → level 1.
 2. **Upgrade -> saga COMPLETED** → 200 `APPLIED`, level 1 → 2, `sagaId`.
 3. **Broker: the saga, its steps and its journal** → `COMPLETED`; Console: `resource.consume` (Resource DB, compensation `POST /resources/consume/{actionId}/revert`) then `base.apply-upgrade` (Base DB). Show the `journal` in the body.
@@ -149,7 +153,7 @@ dc stop cache-2
 
 ## Grade 10 – Postman, diagram, DockerHub, README
 
-1. **Postman:** this collection itself (one folder per grade, tests on every request). Folder **Grade 10 - DockerHub in order** → every image has a `5.x` tag with `amd64` + `arm64`.
+1. **Postman:** this collection itself (one folder per grade, tests on every request). Folder **Grade 10** → every image has a `5.x` tag with `amd64` + `arm64`.
 2. **DockerHub:** README §7 "Repository Links" → click a few images.
 3. **README:** §5 "Communication Contract" → every service's "Lab 5 updates" (new endpoints + DTOs), §5.10 Message Broker sagas, §5.11 ETL.
 4. **Diagram:** §3 again.

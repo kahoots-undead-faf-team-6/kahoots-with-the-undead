@@ -1,17 +1,36 @@
 {
   "info": {
     "_postman_id": "4c5e1ef9-6499-5039-b42d-6261f02d5ec0",
-    "name": "Lab 5 - Sharding and Replication (presentation)",
-    "description": "Team 6, Lab 5 (5.0.0), one folder per grade, in presentation order. Environment: deploy/lab5.postman_environment.json (set adminKey = ADMIN_KEY from deploy/.env). Stack: `docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile monitoring up -d`. Step-by-step script: docs/lab5/presentation-guide.md.",
+    "name": "Lab 5 - Sharding and Replication",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "00 Setup (run first)",
-      "description": "A NEW player on every run, its user token, and an admin token. Set `adminKey` in the environment to ADMIN_KEY from deploy/.env.",
+      "name": "Grade 1",
       "item": [
         {
-          "name": "Register a new player",
+          "name": "1. Register a new player",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"username\", \"lab5_\" + Date.now().toString(36) + Math.floor(Math.random() * 1e4));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"playerId\", pm.response.json().player.playerId);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -23,7 +42,6 @@
             "url": {
               "raw": "{{baseUrl}}/player/auth/register"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{username}}@example.com\",\n  \"password\": \"password123\"\n}",
@@ -36,32 +54,22 @@
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "2. Player token",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const n = Date.now().toString(36) + Math.floor(Math.random() * 1e4);",
-                  "pm.collectionVariables.set(\"username\", \"lab5_\" + n);"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"playerId\", pm.response.json().player.playerId);"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"userToken\", pm.response.json().accessToken);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "User token (gateway)",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -73,7 +81,6 @@
             "url": {
               "raw": "{{baseUrl}}/auth/token"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"playerId\": \"{{playerId}}\",\n  \"role\": \"player\"\n}",
@@ -86,7 +93,10 @@
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "3. Admin token",
           "event": [
             {
               "listen": "test",
@@ -94,14 +104,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set(\"userToken\", pm.response.json().accessToken);"
+                  "pm.environment.set(\"adminToken\", pm.response.json().accessToken);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Admin token (needs adminKey)",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -113,7 +120,6 @@
             "url": {
               "raw": "{{baseUrl}}/auth/token"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"playerId\": \"admin-1\",\n  \"role\": \"admin\",\n  \"adminKey\": \"{{adminKey}}\"\n}",
@@ -126,33 +132,34 @@
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "4. Gateway sees every service",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK (if 401/403: set adminKey from deploy/.env)\", () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set(\"adminToken\", pm.response.json().accessToken);"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Service Discovery: every service is registered",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{sdUrl}}/services"
+              "raw": "{{baseUrl}}/health/services"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "5. Service Discovery: every service registered",
           "event": [
             {
               "listen": "test",
@@ -162,31 +169,113 @@
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
                   "const body = JSON.stringify(pm.response.json());",
                   "[\"gateway\", \"game-service\", \"exam-service\", \"world-service\", \"zombie-service\", \"resource-service\", \"base-service\", \"player-service\", \"crafting-service\"]",
-                  "  .forEach(s => pm.test(s + \" is registered\", () => pm.expect(body).to.include(s)));"
+                  "  .forEach(s => pm.test(s, () => pm.expect(body).to.include(s)));"
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Grade 4 - Data Warehouse + ETL",
-      "description": "dw-db (PostgreSQL star schema) and etl-service (port 3040). The ETL reads every service DB from the replicas and upserts into dw-db. Then show Grafana > Analytics.",
-      "item": [
-        {
-          "name": "ETL /status: every source + dw-db UP",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/status"
+              "raw": "{{sdUrl}}/services"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 2",
+      "item": [
+        {
+          "name": "1. Shared logs volume (logs-init)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/logs/files"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Service Discovery alerts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sdUrl}}/alerts/recent"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3. Broker topics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{brokerUrl}}/topics"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 3",
+      "item": [
+        {
+          "name": "1. Cache: 3 Valkey nodes",
           "event": [
             {
               "listen": "test",
@@ -194,56 +283,138 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "const deps = pm.response.json().dependencies || {};",
-                  "pm.test(\"dw-db UP\", () => pm.expect(deps[\"dw-db\"]).to.eql(\"UP\"));",
-                  "console.log(\"ETL dependencies\", deps);"
+                  "pm.test(\"3 nodes\", () => pm.expect(pm.response.json().nodes.length).to.eql(3));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Run the ETL now (wait for the result)",
+          ],
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/etl/run?wait=true"
+              "raw": "{{baseUrl}}/admin/cache/ring"
             },
-            "description": "",
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
             }
-          },
+          }
+        },
+        {
+          "name": "2. ETL service + data warehouse",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK (409 = a run is already going, send again)\", () => pm.response.to.have.status(200));",
-                  "const run = pm.response.json();",
-                  "pm.test(\"run SUCCESS or PARTIAL\", () => pm.expect([\"SUCCESS\", \"PARTIAL\"]).to.include(run.status));",
-                  "pm.test(\"rows were loaded\", () => pm.expect(Object.keys(run.rowsLoaded || {}).length).to.be.above(0));",
-                  "console.log(\"rowsLoaded\", run.rowsLoaded, \"errors\", run.errors);"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"dw-db UP\", () => pm.expect((pm.response.json().dependencies || {})[\"dw-db\"]).to.eql(\"UP\"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "ETL run history",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{etlUrl}}/etl/runs?limit=5"
+              "raw": "{{etlUrl}}/status"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "3. Saga coordinator (Message Broker)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{brokerUrl}}/sagas?limit=1"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 4",
+      "item": [
+        {
+          "name": "1. ETL status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "console.log(\"dependencies\", JSON.stringify(pm.response.json().dependencies));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{etlUrl}}/status"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "2. Run the ETL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const run = pm.response.json();",
+                  "pm.test(\"SUCCESS or PARTIAL\", () => pm.expect([\"SUCCESS\", \"PARTIAL\"]).to.include(run.status));",
+                  "pm.test(\"rows loaded\", () => pm.expect(Object.keys(run.rowsLoaded || {}).length).to.be.above(0));",
+                  "console.log(\"rowsLoaded\", JSON.stringify(run.rowsLoaded), \"errors\", JSON.stringify(run.errors));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{etlUrl}}/etl/run?wait=true"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3. ETL run history",
           "event": [
             {
               "listen": "test",
@@ -255,28 +426,74 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{etlUrl}}/etl/runs?limit=5"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         }
       ]
     },
     {
-      "name": "Grade 5 - Replication + failover",
-      "description": "Every Postgres DB is 3 nodes behind a pg-router (5432 writes to the primary, 5433 reads from the standbys, 8008 /status). World and Zombie use MongoDB replica sets of 3. Failover is shown from the terminal (see the guide), then 'After the failover' here.",
+      "name": "Grade 5",
       "item": [
         {
-          "name": "resource-db: one primary, two standbys, no lag",
+          "name": "1. resource-db: 1 primary + 2 standbys",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "const roles = s.nodes.map(n => n.role);",
+                  "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
+                  "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
+                  "pm.test(\"no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
+                  "console.log(\"resource-db\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role).join(\" \"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "http://localhost:8008/status"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "2. base-db: 1 primary + 2 standbys",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -287,27 +504,35 @@
                   "const roles = s.nodes.map(n => n.role);",
                   "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
                   "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
-                  "pm.test(\"standbys have no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
-                  "console.log(\"resource-db: primary\", s.primary, \"failovers\", s.failovers, s.nodes.map(n => n.name + \"=\" + n.role));"
+                  "pm.test(\"no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
+                  "console.log(\"base-db\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role).join(\" \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "base-db: one primary, two standbys, no lag",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "http://localhost:8009/status"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "3. game-db: 1 primary + 2 standbys",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -318,27 +543,35 @@
                   "const roles = s.nodes.map(n => n.role);",
                   "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
                   "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
-                  "pm.test(\"standbys have no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
-                  "console.log(\"base-db: primary\", s.primary, \"failovers\", s.failovers, s.nodes.map(n => n.name + \"=\" + n.role));"
+                  "pm.test(\"no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
+                  "console.log(\"game-db\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role).join(\" \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "game-db: one primary, two standbys, no lag",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "http://localhost:8010/status"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "4. exam-db: 1 primary + 2 standbys",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -349,53 +582,51 @@
                   "const roles = s.nodes.map(n => n.role);",
                   "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
                   "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
-                  "pm.test(\"standbys have no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
-                  "console.log(\"game-db: primary\", s.primary, \"failovers\", s.failovers, s.nodes.map(n => n.name + \"=\" + n.role));"
+                  "pm.test(\"no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
+                  "console.log(\"exam-db\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role).join(\" \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "exam-db: one primary, two standbys, no lag",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "http://localhost:8011/status"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "5. Resource answers",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "const s = pm.response.json();",
-                  "const roles = s.nodes.map(n => n.role);",
-                  "pm.test(\"1 primary\", () => pm.expect(roles.filter(r => r === \"primary\").length).to.eql(1));",
-                  "pm.test(\"2 standbys\", () => pm.expect(roles.filter(r => r === \"standby\").length).to.eql(2));",
-                  "pm.test(\"standbys have no lag\", () => s.nodes.filter(n => n.role === \"standby\").forEach(n => pm.expect(n.lagBytes).to.eql(0)));",
-                  "console.log(\"exam-db: primary\", s.primary, \"failovers\", s.failovers, s.nodes.map(n => n.name + \"=\" + n.role));"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Resource answers (before the failover)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -406,8 +637,56 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "6. After docker stop resource-db-1: new primary",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "pm.test(\"failover happened\", () => pm.expect(s.failovers).to.be.above(0));",
+                  "pm.test(\"new primary is up\", () => pm.expect((s.nodes.find(n => n.name === s.primary) || {}).role).to.eql(\"primary\"));",
+                  "console.log(\"primary\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role + \"/\" + n.state).join(\" \"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8008/status"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "7. After the failover: writes still work",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -417,38 +696,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "After the failover: resource-db has a new primary",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:8008/status"
-            },
-            "description": "Run AFTER `docker stop deploy-resource-db-1-1` (see the guide). Wait ~10 s.",
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const s = pm.response.json();",
-                  "pm.test(\"a failover happened\", () => pm.expect(s.failovers).to.be.above(0));",
-                  "pm.test(\"the primary is no longer resource-db-1\", () => pm.expect(s.primary).to.not.eql(\"resource-db-1\"));",
-                  "console.log(\"new primary\", s.primary, s.nodes.map(n => n.name + \"=\" + n.role + \"/\" + n.state));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "After the failover: Resource still takes writes (on the new primary)",
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -460,7 +708,6 @@
             "url": {
               "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/wood"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"quantity\": 7\n}",
@@ -480,27 +727,67 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "8. After the failover: reads still work",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 6",
+      "item": [
+        {
+          "name": "1. Zombie types, no-cache: BYPASS",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK: the write went to the new primary\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"BYPASS\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"BYPASS\"));"
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Grade 6 - Cache (GET answers + auth data)",
-      "description": "Valkey cache in the gateway. X-Cache: MISS (fetched and stored) -> HIT (from Valkey, with Age) -> a write invalidates -> MISS. Auth data: validated tokens, user lookups, revoked tokens (logout).",
-      "item": [
-        {
-          "name": "Zombie types: 1st call -> MISS",
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -512,7 +799,6 @@
             "url": {
               "raw": "{{baseUrl}}/zombie/zombie-types"
             },
-            "description": "no-cache here forces a fresh answer, so the next call is a clean MISS -> HIT pair.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -523,7 +809,10 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "2. Zombie types: MISS or HIT",
           "event": [
             {
               "listen": "test",
@@ -531,21 +820,17 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"X-Cache BYPASS (no-cache from the client)\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"BYPASS\"));"
+                  "pm.test(\"MISS or HIT\", () => pm.expect([\"MISS\", \"HIT\"]).to.include(pm.response.headers.get(\"X-Cache\")));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Zombie types: MISS or HIT",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/zombie/zombie-types"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -556,29 +841,28 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "3. Zombie types again: HIT",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"X-Cache present\", () => pm.expect([\"MISS\", \"HIT\"]).to.include(pm.response.headers.get(\"X-Cache\")));"
+                  "pm.test(\"HIT\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"HIT\"));",
+                  "pm.test(\"Age header\", () => pm.expect(pm.response.headers.has(\"Age\")).to.be.true);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Zombie types: again -> HIT (with Age)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/zombie/zombie-types"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -589,62 +873,17 @@
                 }
               ]
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"X-Cache HIT\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"HIT\"));",
-                  "pm.test(\"Age header\", () => pm.expect(pm.response.headers.has(\"Age\")).to.be.true);",
-                  "console.log(\"time on HIT:\", pm.response.responseTime, \"ms\");"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "Admin adds a zombie type (a write -> invalidates zombie-service)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/zombie/zombie-types"
-            },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"DEMO_{{demoCode}}\",\n  \"name\": \"Demo zombie {{demoCode}}\",\n  \"description\": \"Lab 5 cache invalidation demo\",\n  \"stats\": { \"speed\": 1.2, \"health\": 50, \"attack\": 5, \"perceptionRadius\": 6 },\n  \"behavior\": { \"mode\": \"wander\" },\n  \"sprite\": { \"url\": \"/sprites/demo.png\" }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "4. Admin adds a zombie type (write)",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set(\"demoCode\", Date.now().toString(36).toUpperCase());"
+                  "pm.environment.set(\"demoCode\", Date.now().toString(36).toUpperCase());"
                 ]
               }
             },
@@ -657,17 +896,60 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/zombie/zombie-types"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"DEMO_{{demoCode}}\",\n  \"name\": \"Demo zombie {{demoCode}}\",\n  \"description\": \"Lab 5 cache demo\",\n  \"stats\": { \"speed\": 1.2, \"health\": 50, \"attack\": 5, \"perceptionRadius\": 6 },\n  \"behavior\": { \"mode\": \"wander\" },\n  \"sprite\": { \"url\": \"/sprites/demo.png\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         },
         {
-          "name": "Zombie types after the write -> MISS (new version), the new type is in it",
+          "name": "5. Zombie types after the write: MISS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"MISS\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"MISS\"));",
+                  "const code = \"DEMO_\" + pm.environment.get(\"demoCode\");",
+                  "pm.test(\"new type listed\", () => pm.expect(pm.response.json().map(t => t.code)).to.include(code));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/zombie/zombie-types"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -678,30 +960,28 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "6. Courses: MISS or HIT",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"X-Cache MISS\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"MISS\"));",
-                  "const code = \"DEMO_\" + pm.collectionVariables.get(\"demoCode\");",
-                  "pm.test(\"the new type is listed (no stale answer)\", () => pm.expect(pm.response.json().map(t => t.code)).to.include(code));"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"MISS or HIT\", () => pm.expect([\"MISS\", \"HIT\"]).to.include(pm.response.headers.get(\"X-Cache\")));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Course catalog: MISS/HIT (other service, other shard)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/exam/courses"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -712,7 +992,10 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "7. Player profile: MISS or HIT",
           "event": [
             {
               "listen": "test",
@@ -720,21 +1003,17 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"X-Cache MISS or HIT\", () => pm.expect([\"MISS\", \"HIT\"]).to.include(pm.response.headers.get(\"X-Cache\")));"
+                  "pm.test(\"MISS or HIT\", () => pm.expect([\"MISS\", \"HIT\"]).to.include(pm.response.headers.get(\"X-Cache\")));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Player profile: per-user cache (MISS)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/player/players/{{playerId}}"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -745,29 +1024,27 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "8. Player profile again: HIT",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"X-Cache MISS or HIT\", () => pm.expect([\"MISS\", \"HIT\"]).to.include(pm.response.headers.get(\"X-Cache\")));"
+                  "pm.test(\"HIT\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"HIT\"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Player profile: again -> HIT",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/player/players/{{playerId}}"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -778,39 +1055,10 @@
                 }
               ]
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"X-Cache HIT\", () => pm.expect(pm.response.headers.get(\"X-Cache\")).to.eql(\"HIT\"));"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "Auth: logout (the token's jti is revoked in Valkey)",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/logout"
-            },
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "9. Logout",
           "event": [
             {
               "listen": "test",
@@ -821,17 +1069,13 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Auth: the same token now -> 401 TOKEN_REVOKED",
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/player/players/{{playerId}}"
+              "raw": "{{baseUrl}}/auth/logout"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -842,7 +1086,10 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "10. Same token after logout: 401 TOKEN_REVOKED",
           "event": [
             {
               "listen": "test",
@@ -854,10 +1101,39 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/player/players/{{playerId}}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         },
         {
-          "name": "Auth: new token for the rest of the run",
+          "name": "11. New player token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"userToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -869,7 +1145,6 @@
             "url": {
               "raw": "{{baseUrl}}/auth/token"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"playerId\": \"{{playerId}}\",\n  \"role\": \"player\"\n}",
@@ -882,35 +1157,47 @@
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 7",
+      "item": [
+        {
+          "name": "1. Hash ring: 3 nodes",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set(\"userToken\", pm.response.json().accessToken);"
+                  "const r = pm.response.json();",
+                  "pm.test(\"enabled\", () => pm.expect(r.enabled).to.be.true);",
+                  "pm.test(\"3 nodes in the ring\", () => pm.expect(r.nodesInRing).to.eql(3));",
+                  "pm.test(\"160 virtual nodes\", () => pm.expect(r.vnodesPerNode).to.eql(160));",
+                  "pm.test(\"shares add up to 1\", () => pm.expect(r.nodes.reduce((a, n) => a + n.ringShare, 0)).to.be.closeTo(1, 0.02));",
+                  "console.log(r.nodes.map(n => n.node + \" share \" + n.ringShare + \" keys \" + n.keys).join(\" | \"));"
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Grade 7 - Sharding with consistent hashing",
-      "description": "3 Valkey nodes on a hash ring in the gateway (160 virtual nodes each, MD5 -> 64-bit ring). docs/lab5/consistent-hashing.md compares it with Redis Cluster's 16384 hash slots.",
-      "item": [
-        {
-          "name": "The ring: 3 nodes, ~1/3 of the ring each",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/cache/ring"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -921,35 +1208,37 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "2. Locate /world/rooms",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "const r = pm.response.json();",
-                  "pm.test(\"cache enabled\", () => pm.expect(r.enabled).to.be.true);",
-                  "pm.test(\"3 nodes in the ring\", () => pm.expect(r.nodesInRing).to.eql(3));",
-                  "pm.test(\"160 virtual nodes per node\", () => pm.expect(r.vnodesPerNode).to.eql(160));",
-                  "const share = r.nodes.reduce((a, n) => a + n.ringShare, 0);",
-                  "pm.test(\"ring shares add up to 1\", () => pm.expect(share).to.be.closeTo(1, 0.02));",
-                  "console.log(r.nodes.map(n => `${n.node}: share ${n.ringShare}, keys ${n.keys}, inRing ${n.inRing}`).join(\" | \"));"
+                  "console.log(JSON.stringify(pm.response.json()));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Where does /world/rooms live?",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/cache/locate?path=/world/rooms"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -960,30 +1249,37 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "3. Locate /zombie/zombie-types",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set(\"nodeA\", pm.response.json().node);",
-                  "console.log(pm.response.json());"
+                  "console.log(JSON.stringify(pm.response.json()));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Where does /zombie/zombie-types live?",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/cache/locate?path=/zombie/zombie-types"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -994,30 +1290,37 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "4. Locate /exam/courses",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"after\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set(\"nodeB\", pm.response.json().node);",
-                  "console.log(pm.response.json());"
+                  "console.log(JSON.stringify(pm.response.json()));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Where does /exam/courses live? (keys spread over the nodes)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/cache/locate?path=/exam/courses"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1028,64 +1331,39 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "5. After docker stop cache-2: requests still work",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }",
+                  "const base = pm.environment.get(\"baseUrl\"); const t = pm.environment.get(\"userToken\"); const id = pm.environment.get(\"playerId\");",
+                  "const paths = [\"/exam/courses\", \"/zombie/zombie-types\", \"/world/rooms\", \"/resource/resource-types\", \"/crafting/recipes\", \"/player/players/\" + id, \"/exam/players/\" + id + \"/progress\"];",
+                  "[1, 2, 3].forEach(() => paths.forEach(p => pm.sendRequest({ url: base + p, header: { Authorization: \"Bearer \" + t } }, () => {})));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "const nodes = new Set([pm.collectionVariables.get(\"nodeA\"), pm.collectionVariables.get(\"nodeB\"), pm.response.json().node]);",
-                  "console.log(\"nodes used by 3 keys:\", [...nodes]);"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "After `docker stop` of one cache node: the ring has 2, GETs still 200",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/cache/ring"
+              "raw": "{{baseUrl}}/zombie/zombie-types"
             },
-            "description": "Run AFTER `docker compose ... stop cache-2` and 3-4 GETs (see the guide).",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const r = pm.response.json();",
-                  "pm.test(\"one node left the ring\", () => pm.expect(r.nodesInRing).to.eql(2));",
-                  "console.log(r.nodes.map(n => `${n.node}: inRing ${n.inRing}, reachable ${n.reachable}`).join(\" | \"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "...and the API still answers",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/world/rooms"
-            },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1096,28 +1374,108 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "6. After docker stop cache-2: ring has 2 nodes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test(\"2 nodes in the ring\", () => pm.expect(r.nodesInRing).to.eql(2));",
+                  "console.log(r.nodes.map(n => n.node + \" inRing \" + n.inRing + \" reachable \" + n.reachable).join(\" | \"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/cache/ring"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. After docker stop cache-2: map still answers",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"phase\") === \"before\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/world/rooms"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 9",
+      "item": [
+        {
+          "name": "1. Give the player wood 25",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "console.log(\"X-Cache\", pm.response.headers.get(\"X-Cache\"));"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Grades 8-9 - Sagas in the Message Broker (instead of 2PC)",
-      "description": "Base upgrade = saga base-upgrade, coordinated by the Message Broker: step 1 resource.consume (Resource DB, compensation: revert), step 2 base.apply-upgrade (Base DB). No 2PC: each step commits locally, a failure runs the compensations in reverse order.",
-      "item": [
-        {
-          "name": "Fund the player: wood 25",
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -1129,7 +1487,6 @@
             "url": {
               "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/wood"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"quantity\": 25\n}",
@@ -1149,7 +1506,10 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "2. Give the player metal_scraps 12",
           "event": [
             {
               "listen": "test",
@@ -1160,10 +1520,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Fund the player: metal_scraps 12",
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -1175,7 +1532,6 @@
             "url": {
               "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/metal_scraps"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"quantity\": 12\n}",
@@ -1195,7 +1551,10 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "3. Give the player paper 5",
           "event": [
             {
               "listen": "test",
@@ -1206,10 +1565,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Fund the player: paper 5",
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -1221,7 +1577,6 @@
             "url": {
               "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources/paper"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"quantity\": 5\n}",
@@ -1241,21 +1596,23 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "4. Create a base (level 1)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"baseId\", pm.response.json().id);",
+                  "pm.test(\"level 1\", () => pm.expect(pm.response.json().level).to.eql(1));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Create the player's base (level 1)",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -1267,7 +1624,6 @@
             "url": {
               "raw": "{{baseUrl}}/base/bases"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"playerId\": \"{{playerId}}\"\n}",
@@ -1287,23 +1643,24 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "5. Upgrade the base: saga COMPLETED",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"baseId\", pm.response.json().id);",
-                  "pm.test(\"level 1\", () => pm.expect(pm.response.json().level).to.eql(1));"
+                  "pm.test(\"200 or 202\", () => pm.expect([200, 202]).to.include(pm.response.code));",
+                  "const u = pm.response.json();",
+                  "pm.environment.set(\"sagaOk\", u.sagaId);",
+                  "console.log(u.status, u.fromLevel, \"->\", u.toLevel, \"saga\", u.sagaId);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Upgrade -> saga COMPLETED (200 APPLIED)",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -1315,7 +1672,6 @@
             "url": {
               "raw": "{{baseUrl}}/base/bases/{{baseId}}/upgrades"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"actionId\": \"{{$guid}}\"\n}",
@@ -1335,35 +1691,10 @@
                 }
               ]
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"200 APPLIED (202 = still running, look it up in the next request)\", () => pm.expect([200, 202]).to.include(pm.response.code));",
-                  "const u = pm.response.json();",
-                  "pm.collectionVariables.set(\"sagaOk\", u.sagaId);",
-                  "console.log(\"upgrade\", u.status, \"level\", u.fromLevel, \"->\", u.toLevel, \"saga\", u.sagaId, \"cost\", JSON.stringify(u.cost));"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "Broker: the saga, its steps and its journal",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{brokerUrl}}/sagas/{{sagaOk}}"
-            },
-            "description": "",
-            "auth": {
-              "type": "noauth"
-            }
-          },
+          "name": "6. The saga in the broker: steps + journal",
           "event": [
             {
               "listen": "test",
@@ -1373,34 +1704,26 @@
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
                   "const s = pm.response.json();",
                   "pm.test(\"COMPLETED\", () => pm.expect(s.status).to.eql(\"COMPLETED\"));",
-                  "pm.test(\"coordinated by the broker for base-service\", () => { pm.expect(s.sagaType).to.eql(\"base-upgrade\"); pm.expect(s.initiator).to.eql(\"base-service\"); });",
+                  "pm.test(\"base-upgrade from base-service\", () => { pm.expect(s.sagaType).to.eql(\"base-upgrade\"); pm.expect(s.initiator).to.eql(\"base-service\"); });",
                   "pm.test(\"every step SUCCEEDED\", () => s.steps.forEach(st => pm.expect(st.status).to.eql(\"SUCCEEDED\")));",
-                  "console.log(s.steps.map(st => `${st.name} -> ${st.target} ${st.method} ${st.path}: ${st.status} (compensation ${st.compensation ? st.compensation.path : \"none\"})`).join(\"\\n\"));"
+                  "console.log(s.steps.map(st => st.name + \": \" + st.status).join(\" | \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Resources were spent: wood 25 -> 15",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+              "raw": "{{brokerUrl}}/sagas/{{sagaOk}}"
             },
-            "description": "",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "7. Resources were spent",
           "event": [
             {
               "listen": "test",
@@ -1412,124 +1735,13 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Compensation: 2 upgrades at the same moment -> one COMPLETED, one COMPENSATED",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{brokerUrl}}/sagas?type=base-upgrade&limit=10"
-            },
-            "description": "The pre-request script refunds the player and sends 2 upgrades of the level-2 base in parallel. Both plan 2 -> 3 and both consume; the first apply wins, the second apply gets 409 LEVEL_CHANGED, so the broker reverts its resource.consume.",
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const base = pm.environment.get(\"baseUrl\") || pm.collectionVariables.get(\"baseUrl\");",
-                  "const userToken = pm.collectionVariables.get(\"userToken\");",
-                  "const adminToken = pm.collectionVariables.get(\"adminToken\");",
-                  "const playerId = pm.collectionVariables.get(\"playerId\");",
-                  "const baseId = pm.collectionVariables.get(\"baseId\");",
-                  "// 2 -> 3 costs wood 20, metal_scraps 10, paper 4; 3 -> 4 costs 30/15/6.",
-                  "// 45/22/9 pays two 2 -> 3 at once (40/20/8) but not 2 -> 3 then 3 -> 4 (50/25/10).",
-                  "const fund = { wood: 45, metal_scraps: 22, paper: 9 };",
-                  "pm.collectionVariables.set(\"sagaA\", \"\"); pm.collectionVariables.set(\"sagaB\", \"\");",
-                  "let left = Object.keys(fund).length;",
-                  "Object.entries(fund).forEach(([type, quantity]) => pm.sendRequest({",
-                  "  url: `${base}/resource/players/${playerId}/resources/${type}`, method: \"PUT\",",
-                  "  header: { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + adminToken },",
-                  "  body: { mode: \"raw\", raw: JSON.stringify({ quantity }) }",
-                  "}, () => {",
-                  "  if (--left > 0) return;",
-                  "  [\"sagaA\", \"sagaB\"].forEach(v => pm.sendRequest({",
-                  "    url: `${base}/base/bases/${baseId}/upgrades`, method: \"POST\",",
-                  "    header: { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + userToken },",
-                  "    body: { mode: \"raw\", raw: JSON.stringify({ actionId: v + \"-\" + Date.now() + \"-\" + Math.random() }) }",
-                  "  }, (err, res) => {",
-                  "    if (err) return console.log(v, \"error\", err);",
-                  "    const j = res.json(); const u = j.upgrade || j;",
-                  "    pm.collectionVariables.set(v, u.sagaId);",
-                  "    console.log(v, res.code, u.status, \"level\", u.fromLevel, \"->\", u.toLevel, j.error ? j.error.code : \"\");",
-                  "  }));",
-                  "}));"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const ids = [pm.collectionVariables.get(\"sagaA\"), pm.collectionVariables.get(\"sagaB\")];",
-                  "const mine = pm.response.json().items.filter(s => ids.includes(s.sagaId));",
-                  "const running = mine.filter(s => [\"RUNNING\", \"COMPENSATING\"].includes(s.status));",
-                  "const tries = Number(pm.collectionVariables.get(\"sagaTries\") || 0);",
-                  "if (running.length && tries < 10) {",
-                  "  pm.collectionVariables.set(\"sagaTries\", tries + 1);",
-                  "  setTimeout(() => {}, 1500);",
-                  "  postman.setNextRequest(pm.info.requestName);   // the Runner polls until both sagas end",
-                  "} else {",
-                  "  pm.collectionVariables.set(\"sagaTries\", 0);",
-                  "  pm.test(\"both sagas found\", () => pm.expect(mine.length).to.eql(2));",
-                  "  pm.test(\"one COMPLETED\", () => pm.expect(mine.filter(s => s.status === \"COMPLETED\").length).to.eql(1));",
-                  "  pm.test(\"one COMPENSATED\", () => pm.expect(mine.filter(s => s.status === \"COMPENSATED\").length).to.eql(1));",
-                  "  const c = mine.find(s => s.status === \"COMPENSATED\");",
-                  "  if (c) pm.collectionVariables.set(\"sagaComp\", c.sagaId);",
-                  "  console.log(mine.map(s => `${s.sagaId}: ${s.status} ${s.error || \"\"}`).join(\"\\n\"));",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "The compensated saga: consume COMPENSATED, apply FAILED (409 LEVEL_CHANGED)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{brokerUrl}}/sagas/{{sagaComp}}"
-            },
-            "description": "",
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "const s = pm.response.json();",
-                  "pm.test(\"COMPENSATED\", () => pm.expect(s.status).to.eql(\"COMPENSATED\"));",
-                  "const step = n => s.steps.find(st => st.name === n) || {};",
-                  "pm.test(\"resource.consume was reverted\", () => pm.expect(step(\"resource.consume\").status).to.eql(\"COMPENSATED\"));",
-                  "console.log(s.steps.map(st => `${st.name}: ${st.status} ${st.httpStatus || \"\"} ${st.error || \"\"}`).join(\"\\n\"));",
-                  "console.log(s.journal.map(j => `${j.at} ${j.step} ${j.phase} #${j.attempt} -> ${j.httpStatus}`).join(\"\\n\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Resources after: only ONE level-up was paid (wood 45 -> 25)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1540,7 +1752,83 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "8. Two upgrades at once: one COMPLETED, one COMPENSATED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.environment.get(\"baseUrl\");",
+                  "const userToken = pm.environment.get(\"userToken\");",
+                  "const adminToken = pm.environment.get(\"adminToken\");",
+                  "const playerId = pm.environment.get(\"playerId\");",
+                  "const baseId = pm.environment.get(\"baseId\");",
+                  "const fund = { wood: 45, metal_scraps: 22, paper: 9 };",
+                  "pm.environment.set(\"sagaA\", \"\"); pm.environment.set(\"sagaB\", \"\");",
+                  "let left = Object.keys(fund).length;",
+                  "Object.entries(fund).forEach(([type, quantity]) => pm.sendRequest({",
+                  "  url: base + \"/resource/players/\" + playerId + \"/resources/\" + type, method: \"PUT\",",
+                  "  header: { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + adminToken },",
+                  "  body: { mode: \"raw\", raw: JSON.stringify({ quantity }) }",
+                  "}, () => {",
+                  "  if (--left > 0) return;",
+                  "  [\"sagaA\", \"sagaB\"].forEach(v => pm.sendRequest({",
+                  "    url: base + \"/base/bases/\" + baseId + \"/upgrades\", method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + userToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ actionId: v + \"-\" + Date.now() + \"-\" + Math.random() }) }",
+                  "  }, (err, res) => {",
+                  "    if (err) return console.log(v, \"error\", err);",
+                  "    const j = res.json(); const u = j.upgrade || j;",
+                  "    pm.environment.set(v, u.sagaId || \"\");",
+                  "    console.log(v, res.code, u.status, u.fromLevel, \"->\", u.toLevel);",
+                  "  }));",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = [pm.environment.get(\"sagaA\"), pm.environment.get(\"sagaB\")];",
+                  "const mine = pm.response.json().items.filter(s => ids.includes(s.sagaId));",
+                  "const busy = mine.length < 2 || mine.some(s => [\"RUNNING\", \"COMPENSATING\"].includes(s.status));",
+                  "const tries = Number(pm.environment.get(\"sagaTries\") || 0);",
+                  "if (busy && tries < 10) {",
+                  "  pm.environment.set(\"sagaTries\", tries + 1);",
+                  "  setTimeout(() => {}, 1500);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.environment.set(\"sagaTries\", 0);",
+                  "  pm.test(\"both sagas found\", () => pm.expect(mine.length).to.eql(2));",
+                  "  pm.test(\"one COMPLETED\", () => pm.expect(mine.filter(s => s.status === \"COMPLETED\").length).to.eql(1));",
+                  "  pm.test(\"one COMPENSATED\", () => pm.expect(mine.filter(s => s.status === \"COMPENSATED\").length).to.eql(1));",
+                  "  const c = mine.find(s => s.status === \"COMPENSATED\");",
+                  "  if (c) pm.environment.set(\"sagaComp\", c.sagaId);",
+                  "  console.log(mine.map(s => s.sagaId + \" \" + s.status + \" \" + (s.error || \"\")).join(\" | \"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{brokerUrl}}/sagas?type=base-upgrade&limit=10"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "9. The compensated saga: consume reverted",
           "event": [
             {
               "listen": "test",
@@ -1548,15 +1836,72 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "const body = JSON.stringify(pm.response.json());",
-                  "console.log(body);"
+                  "const s = pm.response.json();",
+                  "pm.test(\"COMPENSATED\", () => pm.expect(s.status).to.eql(\"COMPENSATED\"));",
+                  "const st = n => s.steps.find(x => x.name === n) || {};",
+                  "pm.test(\"resource.consume COMPENSATED\", () => pm.expect(st(\"resource.consume\").status).to.eql(\"COMPENSATED\"));",
+                  "console.log(s.steps.map(x => x.name + \": \" + x.status + \" \" + (x.httpStatus || \"\") + \" \" + (x.error || \"\")).join(\" | \"));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{brokerUrl}}/sagas/{{sagaComp}}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
-          "name": "Failure at step 1: not enough resources -> 409, nothing to compensate",
+          "name": "10. Resources after: only one upgrade paid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "console.log(JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resource/players/{{playerId}}/resources"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11. Not enough resources: 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "console.log(JSON.stringify(pm.response.json().error || pm.response.json()));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -1568,7 +1913,6 @@
             "url": {
               "raw": "{{baseUrl}}/base/bases/{{baseId}}/upgrades"
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"actionId\": \"{{$guid}}\"\n}",
@@ -1588,55 +1932,51 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "12. All base-upgrade sagas",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"409 (INSUFFICIENT_RESOURCES)\", () => pm.response.to.have.status(409));",
-                  "console.log(JSON.stringify(pm.response.json().error));"
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Every base-upgrade saga in the broker",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{brokerUrl}}/sagas?type=base-upgrade&limit=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "13. Internal revert route hidden: 404",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "console.log(\"total\", pm.response.json().total, \"in flight\", pm.response.json().inFlight);"
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Internal saga routes are hidden from users (404)",
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/resource/resources/consume/demo/revert"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1647,28 +1987,27 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "14. Internal apply route hidden: 404",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 NOT_FOUND\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "...and the apply step too (404)",
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/base/bases/{{baseId}}/upgrades/demo/apply"
             },
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1679,63 +2018,68 @@
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "15. Saga metrics",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 NOT_FOUND\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"saga_total\", () => pm.expect(pm.response.text()).to.include(\"saga_total\"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Broker metrics: saga_total, saga_duration_seconds",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{brokerUrl}}/metrics"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grade 10",
+      "item": [
+        {
+          "name": "1. DockerHub alexandrubujor1/gateway",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"saga metrics exported\", () => pm.expect(pm.response.text()).to.include(\"saga_total\"));"
+                  "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
+                  "const t = tags.find(t => /^5\\./.test(t.name));",
+                  "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
+                  "console.log(\"alexandrubujor1/gateway\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Grade 10 - DockerHub in order",
-      "description": "Every image of the stack on DockerHub with its Lab 5 tag, amd64 + arm64 (no token needed).",
-      "item": [
-        {
-          "name": "DockerHub: alexandrubujor1/gateway",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/gateway/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "2. DockerHub alexandrubujor1/message-broker",
           "event": [
             {
               "listen": "test",
@@ -1743,30 +2087,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"alexandrubujor1/gateway\", names.join(\", \"));"
+                  "console.log(\"alexandrubujor1/message-broker\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: alexandrubujor1/message-broker",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/message-broker/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "3. DockerHub alexandrubujor1/service-discovery",
           "event": [
             {
               "listen": "test",
@@ -1774,30 +2116,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"alexandrubujor1/message-broker\", names.join(\", \"));"
+                  "console.log(\"alexandrubujor1/service-discovery\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: alexandrubujor1/service-discovery",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/service-discovery/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "4. DockerHub alexandrubujor1/game-service",
           "event": [
             {
               "listen": "test",
@@ -1805,30 +2145,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"alexandrubujor1/service-discovery\", names.join(\", \"));"
+                  "console.log(\"alexandrubujor1/game-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: alexandrubujor1/game-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/game-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "5. DockerHub alexandrubujor1/exam-service",
           "event": [
             {
               "listen": "test",
@@ -1836,30 +2174,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"alexandrubujor1/game-service\", names.join(\", \"));"
+                  "console.log(\"alexandrubujor1/exam-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: alexandrubujor1/exam-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/alexandrubujor1/exam-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "6. DockerHub mihaim888/world-service",
           "event": [
             {
               "listen": "test",
@@ -1867,30 +2203,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"alexandrubujor1/exam-service\", names.join(\", \"));"
+                  "console.log(\"mihaim888/world-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: mihaim888/world-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/mihaim888/world-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "7. DockerHub mihaim888/zombie-service",
           "event": [
             {
               "listen": "test",
@@ -1898,30 +2232,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"mihaim888/world-service\", names.join(\", \"));"
+                  "console.log(\"mihaim888/zombie-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: mihaim888/zombie-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/mihaim888/zombie-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "8. DockerHub mituvladlen/resource-service",
           "event": [
             {
               "listen": "test",
@@ -1929,30 +2261,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"mihaim888/zombie-service\", names.join(\", \"));"
+                  "console.log(\"mituvladlen/resource-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: mituvladlen/resource-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/mituvladlen/resource-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "9. DockerHub mituvladlen/base-service",
           "event": [
             {
               "listen": "test",
@@ -1960,30 +2290,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"mituvladlen/resource-service\", names.join(\", \"));"
+                  "console.log(\"mituvladlen/base-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: mituvladlen/base-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/mituvladlen/base-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "10. DockerHub mituvladlen/pg-router",
           "event": [
             {
               "listen": "test",
@@ -1991,30 +2319,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"mituvladlen/base-service\", names.join(\", \"));"
+                  "console.log(\"mituvladlen/pg-router\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: mituvladlen/pg-router",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/mituvladlen/pg-router/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "11. DockerHub gabriel120405/player-service",
           "event": [
             {
               "listen": "test",
@@ -2022,30 +2348,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"mituvladlen/pg-router\", names.join(\", \"));"
+                  "console.log(\"gabriel120405/player-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: gabriel120405/player-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/gabriel120405/player-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "12. DockerHub gabriel120405/crafting-service",
           "event": [
             {
               "listen": "test",
@@ -2053,30 +2377,28 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"gabriel120405/player-service\", names.join(\", \"));"
+                  "console.log(\"gabriel120405/crafting-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: gabriel120405/crafting-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/gabriel120405/crafting-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
+          }
+        },
+        {
+          "name": "13. DockerHub gabriel120405/etl-service",
           "event": [
             {
               "listen": "test",
@@ -2084,103 +2406,27 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
+                  "const tags = (pm.response.json().results || []);",
+                  "pm.test(\"5.x tag\", () => pm.expect(tags.some(t => /^5\\./.test(t.name))).to.be.true);",
                   "const t = tags.find(t => /^5\\./.test(t.name));",
                   "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"gabriel120405/crafting-service\", names.join(\", \"));"
+                  "console.log(\"gabriel120405/etl-service\", tags.map(t => t.name).join(\", \"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DockerHub: gabriel120405/etl-service",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
               "raw": "https://hub.docker.com/v2/repositories/gabriel120405/etl-service/tags?page_size=10"
             },
-            "description": "",
             "auth": {
               "type": "noauth"
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"repository exists\", () => pm.response.to.have.status(200));",
-                  "const tags = pm.response.json().results || [];",
-                  "const names = tags.map(t => t.name);",
-                  "pm.test(\"has 5.0.0 or newer\", () => pm.expect(names.some(n => /^5\\./.test(n))).to.be.true);",
-                  "const t = tags.find(t => /^5\\./.test(t.name));",
-                  "if (t) pm.test(\"amd64 + arm64\", () => { const a = t.images.map(i => i.architecture); pm.expect(a).to.include(\"amd64\"); pm.expect(a).to.include(\"arm64\"); });",
-                  "console.log(\"gabriel120405/etl-service\", names.join(\", \"));"
-                ]
-              }
-            }
-          ]
+          }
         }
       ]
-    }
-  ],
-  "variable": [
-    {
-      "key": "username",
-      "value": ""
-    },
-    {
-      "key": "playerId",
-      "value": ""
-    },
-    {
-      "key": "userToken",
-      "value": ""
-    },
-    {
-      "key": "adminToken",
-      "value": ""
-    },
-    {
-      "key": "demoCode",
-      "value": ""
-    },
-    {
-      "key": "nodeA",
-      "value": ""
-    },
-    {
-      "key": "nodeB",
-      "value": ""
-    },
-    {
-      "key": "baseId",
-      "value": ""
-    },
-    {
-      "key": "sagaOk",
-      "value": ""
-    },
-    {
-      "key": "sagaA",
-      "value": ""
-    },
-    {
-      "key": "sagaB",
-      "value": ""
-    },
-    {
-      "key": "sagaComp",
-      "value": ""
-    },
-    {
-      "key": "sagaTries",
-      "value": ""
     }
   ]
 }
