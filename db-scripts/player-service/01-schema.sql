@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS inventory_grants (
   source     TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Lab 5 (craft saga compensation): reverted_at set = the grant's items were taken back. A revert of an unknown
+-- grantId records a tombstone (items [], reverted_at set), so a grant that arrives after its compensation is a no-op.
+ALTER TABLE inventory_grants ADD COLUMN IF NOT EXISTS reverted_at TIMESTAMPTZ;
 
 -- One reward per (player, source, code), e.g. ("ACHIEVEMENT", "SURVIVED_THE_PUMPKIN").
 CREATE TABLE IF NOT EXISTS rewards (
