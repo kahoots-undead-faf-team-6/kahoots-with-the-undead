@@ -1224,6 +1224,19 @@ with `*_CLIENT=http`. Both read `REQUEST_TIMEOUT_MS`, `MAX_CONCURRENT_REQUESTS` 
  
 Postman collections for each service live in [`/postman`](./postman).
  
+- `lab5-sharding-replication.postman_collection.json`: **Lab 5 presentation**, 59 requests in 7 folders, one per grade, with the environment `deploy/lab5.postman_environment.json` (adds the ETL `localhost:3040`; set `adminKey` from `deploy/.env`). Step-by-step script with the terminal commands: [`docs/lab5/presentation-guide.md`](./docs/lab5/presentation-guide.md).
+  - `00 Setup`: a new player, its token, an admin token, every service registered in Service Discovery;
+  - `Grade 4`: ETL `/status`, `POST /etl/run?wait=true` (rows loaded per fact table), the run history;
+  - `Grade 5`: every pg-router `/status` (1 primary, 2 standbys, lag 0), then after `docker stop` of a primary: a new primary and writes still accepted;
+  - `Grade 6`: `X-Cache` BYPASS → MISS → HIT (`Age`), a write invalidates (MISS, the new item is listed), per-user profile cache, logout → `401 TOKEN_REVOKED`;
+  - `Grade 7`: `/admin/cache/ring` (3 nodes, 160 vnodes, shares ≈ 1/3), `/admin/cache/locate` for 3 keys, then one cache node stopped: 2 nodes in the ring and no errors;
+  - `Grades 8-9`: `base-upgrade` saga completed (steps + journal from `GET /sagas/{id}`), two parallel upgrades → one `COMPLETED`, one `COMPENSATED` (consume reverted, apply `409 LEVEL_CHANGED`), a step-1 failure, the internal saga routes → 404, `saga_total`;
+  - `Grade 10`: every image of the stack on DockerHub with a `5.x` tag for `amd64` + `arm64`.
+
+  ```bash
+  npx newman run postman/lab5-sharding-replication.postman_collection.json -e deploy/lab5.postman_environment.json \
+    --env-var adminKey=$(sed -n 's/^ADMIN_KEY=//p' deploy/.env) --folder "00 Setup (run first)" --folder "Grade 6 - Cache (GET answers + auth data)"
+  ```
 - `lab4-broker.postman_collection.json`: **Lab 4**, 46 requests in 9 folders, with the environment `deploy/lab4.postman_environment.json` (gateway `localhost:8080`, broker admin `localhost:8600`, Service Discovery `localhost:8500`, Prometheus `localhost:9090`, Grafana `localhost:3000`):
   - `00 Auth`: registers a **new** player each run (public route), its token, and an admin token;
   - `01` gateway → broker → service: 6 × `GET /world/rooms` (`X-Served-By: world-service`, at least 2 `X-Instance-Id`), `X-Request-Id` kept end to end;
