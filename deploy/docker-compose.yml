@@ -585,7 +585,7 @@ services:
       - zombie-mongo-2-data:/data/db
       - mongo-keys:/keys:ro
     ports:
-      - "127.0.0.1:27015:27017"
+      - "127.0.0.1:27041:27017"
   zombie-mongo-3:
     <<: *mongo-member
     command: ["mongod", "--replSet", "zombie-rs", "--keyFile", "/keys/mongo.key", "--bind_ip_all"]
@@ -593,7 +593,7 @@ services:
       - zombie-mongo-3-data:/data/db
       - mongo-keys:/keys:ro
     ports:
-      - "127.0.0.1:27016:27017"
+      - "127.0.0.1:27042:27017"
   zombie-mongo-init:
     <<: *mongo-init
     environment:

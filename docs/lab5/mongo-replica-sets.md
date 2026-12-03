@@ -5,7 +5,7 @@ World and Zombie keep their data in MongoDB. Since Lab 5 each of them has a **re
 | Service | Replica set | Members | Host ports (demo) |
 |---|---|---|---|
 | world-service | `world-rs` | `world-mongo-1`, `world-mongo-2`, `world-mongo-3` | 27011, 27013, 27014 |
-| zombie-service | `zombie-rs` | `zombie-mongo-1`, `zombie-mongo-2`, `zombie-mongo-3` | 27012, 27015, 27016 |
+| zombie-service | `zombie-rs` | `zombie-mongo-1`, `zombie-mongo-2`, `zombie-mongo-3` | 27012, 27041, 27042 |
 
 ## How it works
 
